@@ -1,1 +1,1 @@
-The project has not yet started.
+- Brand guidelines are available as the `brand` project skill for UI work.

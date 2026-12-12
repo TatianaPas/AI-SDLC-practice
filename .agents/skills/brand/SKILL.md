@@ -1,3 +1,9 @@
+/---
+name: brand
+description: Use this skill for any UI work to apply Accountable's brand fonts, colors, surfaces, and tone.
+
+---
+
 # Brand
 
 ## Fonts
