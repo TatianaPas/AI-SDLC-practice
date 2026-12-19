@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accountable - Sales Ledger</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&display=swap');
+    :root { --page:#F0F4F5; --ink:#073B4C; --green:#06D6A0; --marigold:#FFC145; --coral:#F78C6B; --blue:#118AB2; --raspberry:#EF476F; --mist:#CDD8DB; --white:#fff; }
+    * { box-sizing:border-box; } body { margin:0; background:var(--page); color:var(--ink); font-family:"Instrument Sans",sans-serif; }
+    .shell { min-height:100vh; display:grid; grid-template-columns:220px 1fr; }
+    nav { margin:18px 0 18px 18px; background:white; border-radius:20px; padding:24px 16px; }
+    .brand { display:flex; align-items:center; gap:9px; font-size:18px; font-weight:700; padding:0 8px 26px; }
+    .brand-mark { width:31px; height:31px; background:var(--ink); color:var(--green); border-radius:50%; display:grid; place-items:center; font-family:"Instrument Serif"; font-size:21px; }
+    .nav-item { height:43px; display:flex; align-items:center; gap:11px; padding:0 10px; margin:3px 0; border-radius:10px; color:#5D747B; font-size:14px; }
+    .nav-item.active { background:#DDF7EF; color:var(--ink); font-weight:700; }
+    .nav-item .glyph { width:16px; height:16px; border:2px solid currentColor; border-radius:4px; }
+    main { padding:28px 30px 30px 24px; }
+    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    h1 { margin:0; font-size:34px; letter-spacing:-1px; } .period { font-size:13px; color:#657D84; }
+    .add { background:var(--ink); color:white; border:0; height:40px; border-radius:9px; padding:0 15px; font-weight:700; }
+    .hero { background:var(--ink); color:white; border-radius:18px; min-height:188px; padding:24px 28px; display:grid; grid-template-columns:1.1fr 1fr; align-items:center; margin-bottom:14px; }
+    .hero-label { color:#CDD8DB; font-size:13px; } .hero-value { font-family:"JetBrains Mono",monospace; font-size:46px; margin:8px 0 5px; } .hero-meta { color:#CDD8DB; font-size:13px; }
+    .hero-right { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; border-left:1px solid #315965; padding-left:24px; }
+    .mini-label { color:#CDD8DB; font-size:12px; } .mini-value { font-family:"JetBrains Mono",monospace; font-size:20px; margin-top:8px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr 310px; gap:14px; }
+    .panel { background:white; border-radius:16px; padding:18px; }
+    .panel h2 { margin:0; font-size:16px; } .panel-sub { color:#657D84; font-size:12px; margin-top:3px; }
+    .bar-chart { height:210px; display:flex; align-items:end; gap:10px; padding-top:18px; border-bottom:1px solid #E5EAEC; }
+    .month { flex:1; height:100%; display:flex; flex-direction:column; justify-content:end; align-items:center; gap:7px; color:#657D84; font-size:10px; }
+    .month-bars { width:100%; height:150px; display:flex; align-items:end; justify-content:center; gap:4px; }
+    .bar { width:15px; border-radius:5px 5px 1px 1px; } .won { background:var(--green); } .deals { background:var(--marigold); }
+    .line-chart { height:210px; margin-top:14px; }
+    .follow-list { margin-top:10px; }
+    .follow { display:grid; grid-template-columns:7px 1fr; gap:9px; padding:11px 0; border-top:1px solid #EDF1F2; }
+    .follow:first-child { border-top:0; } .follow-dot { width:7px; height:7px; border-radius:50%; background:var(--raspberry); margin-top:5px; }
+    .follow.upcoming .follow-dot { background:var(--blue); }
+    .follow-name { font-size:13px; font-weight:600; } .follow-date { font-family:"JetBrains Mono",monospace; font-size:10px; color:#657D84; margin-top:4px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav>
+      <div class="brand"><span class="brand-mark">A</span>Accountable</div>
+      <div class="nav-item active"><span class="glyph"></span>Dashboard</div>
+      <div class="nav-item"><span class="glyph"></span>Organizations</div>
+      <div class="nav-item"><span class="glyph"></span>Contacts</div>
+      <div class="nav-item"><span class="glyph"></span>Deals</div>
+      <div class="nav-item"><span class="glyph"></span>Pipeline</div>
+    </nav>
+    <main>
+      <header><div><h1>December sales</h1><div class="period">Monthly overview · 1-31 Dec</div></div><button class="add">+ Add deal</button></header>
+      <section class="hero">
+        <div><div class="hero-label">Weighted pipeline</div><div class="hero-value">USD 224k</div><div class="hero-meta">54% of USD 412k open pipeline</div></div>
+        <div class="hero-right">
+          <div><div class="mini-label">Revenue won</div><div class="mini-value">USD 186k</div></div>
+          <div><div class="mini-label">Deals won</div><div class="mini-value">14</div></div>
+          <div><div class="mini-label">Late deals</div><div class="mini-value" style="color:#FFC145">3</div></div>
+        </div>
+      </section>
+      <section class="grid">
+        <div class="panel">
+          <h2>Won by month</h2><div class="panel-sub">Revenue and deal count</div>
+          <div class="bar-chart">
+            <div class="month"><div class="month-bars"><i class="bar won" style="height:75px"></i><i class="bar deals" style="height:35px"></i></div>Jul</div>
+            <div class="month"><div class="month-bars"><i class="bar won" style="height:90px"></i><i class="bar deals" style="height:48px"></i></div>Aug</div>
+            <div class="month"><div class="month-bars"><i class="bar won" style="height:68px"></i><i class="bar deals" style="height:42px"></i></div>Sep</div>
+            <div class="month"><div class="month-bars"><i class="bar won" style="height:118px"></i><i class="bar deals" style="height:62px"></i></div>Oct</div>
+            <div class="month"><div class="month-bars"><i class="bar won" style="height:105px"></i><i class="bar deals" style="height:55px"></i></div>Nov</div>
+            <div class="month"><div class="month-bars"><i class="bar won" style="height:138px"></i><i class="bar deals" style="height:70px"></i></div>Dec</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Revenue trend</h2><div class="panel-sub">Last six months</div>
+          <svg class="line-chart" viewBox="0 0 360 210" role="img" aria-label="Revenue trend line chart">
+            <g stroke="#E8EDEE"><line x1="30" y1="35" x2="340" y2="35"/><line x1="30" y1="80" x2="340" y2="80"/><line x1="30" y1="125" x2="340" y2="125"/><line x1="30" y1="170" x2="340" y2="170"/></g>
+            <polyline points="30,145 92,118 154,132 216,75 278,88 340,45" fill="none" stroke="#118AB2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <g fill="#118AB2"><circle cx="30" cy="145" r="4"/><circle cx="92" cy="118" r="4"/><circle cx="154" cy="132" r="4"/><circle cx="216" cy="75" r="4"/><circle cx="278" cy="88" r="4"/><circle cx="340" cy="45" r="5"/></g>
+            <g fill="#657D84" font-size="10"><text x="27" y="198">Jul</text><text x="89" y="198">Aug</text><text x="151" y="198">Sep</text><text x="213" y="198">Oct</text><text x="275" y="198">Nov</text><text x="337" y="198">Dec</text></g>
+          </svg>
+        </div>
+        <div class="panel">
+          <h2>Follow-ups</h2><div class="panel-sub">Upcoming and overdue</div>
+          <div class="follow-list">
+            <div class="follow"><span class="follow-dot"></span><div><div class="follow-name">Renewal call · Apex Labs</div><div class="follow-date">Overdue · 18 Dec</div></div></div>
+            <div class="follow"><span class="follow-dot"></span><div><div class="follow-name">Send proposal · Northwind</div><div class="follow-date">Overdue · 19 Dec</div></div></div>
+            <div class="follow upcoming"><span class="follow-dot"></span><div><div class="follow-name">Check in · Lumen Works</div><div class="follow-date">Upcoming · 21 Dec</div></div></div>
+            <div class="follow upcoming"><span class="follow-dot"></span><div><div class="follow-name">Discovery email · Harbor Co</div><div class="follow-date">Upcoming · 23 Dec</div></div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="./mockup-interactions.js"></script>
+</body>
+</html>

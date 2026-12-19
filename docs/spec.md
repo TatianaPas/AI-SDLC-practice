@@ -34,6 +34,20 @@ The primary journey is:
 - Realistic sample data
 - Sample-data reset
 
+## Selected design
+
+**Selected mockup:** [02-sales-ledger.html](/C:/Dev/accountable/docs/mockups/02-sales-ledger.html), with its screenshot at [02-sales-ledger.png](/C:/Dev/accountable/docs/mockups/02-sales-ledger.png).
+
+The user chose this direction for the MVP dashboard. Use the floating left navigation, compact pale page surface, dark midnight weighted-pipeline hero, light white chart panels and JetBrains Mono data treatment as the dashboard's visual foundation. Preserve the brand colors and plain language while implementing the real application:
+
+- Keep the monthly sales overview as the primary heading
+- Lead with the weighted pipeline hero
+- Show revenue won, deals won and late deals as supporting figures
+- Use a bar chart for won revenue and deal count
+- Use a line chart for the revenue trend
+- Keep follow-ups in a separate panel with overdue items visually distinct
+- Use the same navigation and panel language on the remaining sections
+
 ## Out of scope
 
 - Sign-in, accounts, permissions or audit attribution
