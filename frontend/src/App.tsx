@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import {
   Building2,
@@ -48,15 +48,70 @@ function localTime(value?: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+function localDateInputValue(value?: string) {
+  if (value) return value.slice(0, 10);
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function localDateTimeInputValue(value?: string) {
+  if (value) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+  }
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const handler = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    const focusable = dialog?.querySelector<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]");
+    focusable?.focus();
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const elements = Array.from(dialog.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]"));
+      if (!elements.length) return;
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handler);
+    return () => {
+      document.removeEventListener("keydown", handler);
+      previousFocus?.focus();
+    };
   }, [onClose]);
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
         <div className="modal-head">
           <h2 id="dialog-title">{title}</h2>
           <button className="icon-button" type="button" onClick={onClose} aria-label="Close dialog"><X size={18} /></button>
@@ -135,6 +190,25 @@ function Dashboard() {
   const load = () => {
     setError("");
     api<any>("/dashboard").then(setData).catch((e) => setError(e.message));
+  };
+  const markFollowupDone = async (item: Activity) => {
+    try {
+      await api(`/activities/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          type: item.type,
+          contact_id: item.contact_id || null,
+          deal_id: item.deal_id || null,
+          description: item.description,
+          happened_at: item.happened_at,
+          follow_up_date: item.follow_up_date || null,
+          done: true,
+        }),
+      });
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
   };
   useEffect(() => { void load(); }, []);
   if (error) return <ErrorState message={error} retry={load} />;
@@ -224,6 +298,7 @@ function Dashboard() {
                     <strong>{item.description}</strong>
                     <span>{overdue ? "Overdue" : "Upcoming"} · {localDate(item.follow_up_date)}</span>
                   </div>
+                  <button className="follow-done" type="button" onClick={() => void markFollowupDone(item)}>Done</button>
                 </div>
               );
             })}
@@ -345,6 +420,7 @@ function ContactsPage() {
   const [rows, setRows] = useState<Contact[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [sortAsc, setSortAsc] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Contact | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -358,14 +434,15 @@ function ContactsPage() {
     if (!deleteRow) return;
     try { await api(`/contacts/${deleteRow.id}`, { method: "DELETE" }); setDeleteRow(null); load(); } catch (e) { setError((e as Error).message); }
   };
+  const sorted = useMemo(() => [...rows].sort((a, b) => sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name)), [rows, sortAsc]);
   return (
     <>
       <header className="page-header"><div><h1>Contacts</h1><p className="period">People and customer status</p></div><button className="primary-button" onClick={() => { setEditing(null); setShowForm(true); }}><Plus size={16} />Add contact</button></header>
       {error && <ErrorState message={error} retry={load} />}
-      <TableToolbar search={search} setSearch={setSearch} action="contacts" count={rows.length} status={status} setStatus={setStatus} />
+      <TableToolbar search={search} setSearch={setSearch} action="contacts" count={sorted.length} status={status} setStatus={setStatus} />
       <div className="table-wrap">
-        {rows.length === 0 ? <div className="empty-state"><strong>No contacts found</strong><p>Add a lead or customer to begin a relationship.</p><button className="primary-button" onClick={() => setShowForm(true)}>Add contact</button></div> :
-        <table><thead><tr><th>Contact</th><th>Organization</th><th>Status</th><th aria-label="Actions"></th></tr></thead><tbody>{rows.map((row) =>
+        {sorted.length === 0 ? <div className="empty-state"><strong>No contacts found</strong><p>Add a lead or customer to begin a relationship.</p><button className="primary-button" onClick={() => setShowForm(true)}>Add contact</button></div> :
+        <table><thead><tr><th><button className="sort-button" onClick={() => setSortAsc(!sortAsc)}>Contact <ChevronRight size={12} /></button></th><th>Organization</th><th>Status</th><th aria-label="Actions"></th></tr></thead><tbody>{sorted.map((row) =>
           <tr key={row.id}><td><button className="record-link" onClick={() => navigate(`/contacts/${row.id}`)}>{row.name}</button></td><td>{row.organization_name || "-"}</td><td><span className={`status status-${row.status.toLowerCase()}`}>{row.status}</span></td><td className="row-actions"><button className="icon-button" aria-label={`Edit ${row.name}`} onClick={() => { setEditing(row); setShowForm(true); }}><Pencil size={15} /></button><button className="icon-button danger" aria-label={`Delete ${row.name}`} onClick={() => openDelete(row)}><Trash2 size={15} /></button></td></tr>
         )}</tbody></table>}
       </div>
@@ -469,8 +546,8 @@ function DealForm({ row, initialStage = "New", onClose, onSaved }: {
     contact_id: row?.contact_id ? String(row.contact_id) : "",
     stage: row?.stage || initialStage,
     value: row?.value ? String(row.value) : "0",
-    probability: row?.probability ? String(row.probability) : String(STAGE_PROBABILITY[initialStage]),
-    expected_close_date: row?.expected_close_date || new Date().toISOString().slice(0, 10),
+    probability: row ? String(row.probability) : String(STAGE_PROBABILITY[initialStage]),
+    expected_close_date: localDateInputValue(row?.expected_close_date),
     actual_close_date: row?.actual_close_date || "",
   });
   const [error, setError] = useState("");
@@ -502,7 +579,7 @@ function DealForm({ row, initialStage = "New", onClose, onSaved }: {
     setForm((current) => ({
       ...current,
       stage: stage as typeof STAGES[number],
-      probability: row && row.stage === stage ? current.probability : String(STAGE_PROBABILITY[stage]),
+      probability: row && row.stage === stage ? String(row.probability) : String(STAGE_PROBABILITY[stage]),
     }));
   };
   return (
@@ -543,7 +620,7 @@ function ActivityForm({ dealId, contactId, row, onClose, onSaved }: {
   }>({
     type: row?.type || "Note",
     description: row?.description || "",
-    happened_at: row?.happened_at ? new Date(row.happened_at).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+    happened_at: localDateTimeInputValue(row?.happened_at),
     follow_up_date: row?.follow_up_date || "",
     done: row?.done || false,
   });
@@ -606,7 +683,18 @@ function ContactDetail() {
   const [error, setError] = useState("");
   const [showActivity, setShowActivity] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
   const load = () => api<any>(`/contacts/${id}`).then(setData).catch((e) => setError(e.message));
+  const confirmDeleteActivity = async () => {
+    if (!deletingActivity) return;
+    try {
+      await api(`/activities/${deletingActivity.id}`, { method: "DELETE" });
+      setDeletingActivity(null);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   useEffect(() => { void load(); }, [id]);
   if (error) return <ErrorState message={error} retry={load} />;
   if (!data) return <div className="loading">Loading contact...</div>;
@@ -616,9 +704,10 @@ function ContactDetail() {
       <section className="summary-card"><div><span>Status</span><strong>{data.status}</strong></div><div><span>Organization</span><strong>{data.organization?.name || "-"}</strong></div><div><span>Email</span><strong>{data.email || "-"}</strong></div><div><span>Phone</span><strong>{data.phone || "-"}</strong></div></section>
       <section className="detail-grid">
         <article className="panel detail-panel"><h2>Linked deals</h2>{data.deals?.length ? data.deals.map((deal: Deal) => <NavLink className="linked-row" key={deal.id} to={`/deals/${deal.id}`}><span>{deal.name}</span><strong>{deal.stage}</strong></NavLink>) : <div className="empty-inline">No linked deals.</div>}</article>
-        <article className="panel detail-panel"><h2>Timeline</h2>{data.timeline?.length ? data.timeline.map((item: Activity) => <div className="timeline-row" key={item.id}><div><strong>{item.type}</strong><p>{item.description}</p>{item.follow_up_date && <span className={item.done ? "done-label" : "follow-label"}>{item.done ? "Done" : "Follow-up"} · {localDate(item.follow_up_date)}</span>}</div><time>{localTime(item.happened_at)}</time></div>) : <div className="empty-inline">No timeline entries.</div>}</article>
+        <article className="panel detail-panel"><h2>Timeline</h2>{data.timeline?.length ? data.timeline.map((item: any) => <div className="timeline-row" key={`${item.kind}-${item.id || item.changed_at}`}><div><strong>{item.kind === "stage" ? "Stage change" : item.type}</strong><p>{item.kind === "stage" ? item.text : item.description}</p>{item.follow_up_date && <span className={item.done ? "done-label" : "follow-label"}>{item.done ? "Done" : "Follow-up"} · {localDate(item.follow_up_date)}</span>}</div><div className="timeline-actions"><time>{localTime(item.happened_at)}</time>{item.kind !== "stage" && <><button className="icon-button" type="button" aria-label={`Edit activity ${item.description}`} onClick={() => { setEditingActivity(item); setShowActivity(true); }}><Pencil size={14} /></button><button className="icon-button danger" type="button" aria-label={`Delete activity ${item.description}`} onClick={() => setDeletingActivity(item)}><Trash2 size={14} /></button></>}</div></div>) : <div className="empty-inline">No timeline entries.</div>}</article>
       </section>
       {showActivity && <ActivityForm contactId={Number(id)} row={editingActivity} onClose={() => setShowActivity(false)} onSaved={() => { setShowActivity(false); load(); }} />}
+      {deletingActivity && <ConfirmDelete name={deletingActivity.description} kind="activity" preview={null} onCancel={() => setDeletingActivity(null)} onConfirm={confirmDeleteActivity} />}
     </>
   );
 }
@@ -629,7 +718,18 @@ function DealDetail() {
   const [error, setError] = useState("");
   const [showActivity, setShowActivity] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
   const load = () => api<any>(`/deals/${id}`).then(setData).catch((e) => setError(e.message));
+  const confirmDeleteActivity = async () => {
+    if (!deletingActivity) return;
+    try {
+      await api(`/activities/${deletingActivity.id}`, { method: "DELETE" });
+      setDeletingActivity(null);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   useEffect(() => { void load(); }, [id]);
   if (error) return <ErrorState message={error} retry={load} />;
   if (!data) return <div className="loading">Loading deal...</div>;
@@ -639,17 +739,23 @@ function DealDetail() {
       <section className="summary-card"><div><span>Organization</span><strong>{data.organization?.name || "-"}</strong></div><div><span>Stage</span><strong>{data.stage}</strong></div><div><span>Value</span><strong className="mono">{money(data.value)}</strong></div><div><span>Close date</span><strong>{localDate(data.expected_close_date)}</strong></div></section>
       <section className="detail-grid">
         <article className="panel detail-panel"><h2>Deal summary</h2><dl className="detail-list"><div><dt>Probability</dt><dd>{data.probability}%</dd></div><div><dt>Main contact</dt><dd>{data.contact?.name || "-"}</dd></div><div><dt>Actual close date</dt><dd>{data.actual_close_date ? localDate(data.actual_close_date) : "-"}</dd></div></dl></article>
-        <article className="panel detail-panel"><h2>Timeline</h2>{data.timeline?.length ? data.timeline.map((item: any) => <div className="timeline-row" key={`${item.kind}-${item.id || item.changed_at}`}><div><strong>{item.kind === "stage" ? "Stage change" : item.type}</strong><p>{item.kind === "stage" ? item.text : item.description}</p>{item.follow_up_date && <span className={item.done ? "done-label" : "follow-label"}>{item.done ? "Done" : "Follow-up"} · {localDate(item.follow_up_date)}</span>}</div><time>{localTime(item.happened_at)}</time></div>) : <div className="empty-inline">No timeline entries.</div>}</article>
+        <article className="panel detail-panel"><h2>Timeline</h2>{data.timeline?.length ? data.timeline.map((item: any) => <div className="timeline-row" key={`${item.kind}-${item.id || item.changed_at}`}><div><strong>{item.kind === "stage" ? "Stage change" : item.type}</strong><p>{item.kind === "stage" ? item.text : item.description}</p>{item.follow_up_date && <span className={item.done ? "done-label" : "follow-label"}>{item.done ? "Done" : "Follow-up"} · {localDate(item.follow_up_date)}</span>}</div><div className="timeline-actions"><time>{localTime(item.happened_at)}</time>{item.kind !== "stage" && <><button className="icon-button" type="button" aria-label={`Edit activity ${item.description}`} onClick={() => { setEditingActivity(item); setShowActivity(true); }}><Pencil size={14} /></button><button className="icon-button danger" type="button" aria-label={`Delete activity ${item.description}`} onClick={() => setDeletingActivity(item)}><Trash2 size={14} /></button></>}</div></div>) : <div className="empty-inline">No timeline entries.</div>}</article>
       </section>
       {showActivity && <ActivityForm dealId={Number(id)} row={editingActivity} onClose={() => setShowActivity(false)} onSaved={() => { setShowActivity(false); load(); }} />}
+      {deletingActivity && <ConfirmDelete name={deletingActivity.description} kind="activity" preview={null} onCancel={() => setDeletingActivity(null)} onConfirm={confirmDeleteActivity} />}
     </>
   );
 }
 
 function PipelineCard({ deal }: { deal: Deal }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: String(deal.id), data: { deal } });
+  const { setNodeRef: setDroppableRef } = useDroppable({ id: `deal-${deal.id}`, data: { deal, stage: deal.stage } });
+  const setCardRef = (node: HTMLElement | null) => {
+    setNodeRef(node);
+    setDroppableRef(node);
+  };
   return (
-    <button ref={setNodeRef} {...listeners} {...attributes} type="button" className={`pipeline-card ${isDragging ? "dragging" : ""}`} aria-label={`${deal.name}, ${deal.stage}, ${money(deal.value)}`}>
+    <button ref={setCardRef} {...listeners} {...attributes} type="button" className={`pipeline-card ${isDragging ? "dragging" : ""}`} aria-label={`${deal.name}, ${deal.stage}, ${money(deal.value)}`}>
       <strong>{deal.name}</strong>
       <span>{deal.organization_name || "-"}</span>
       <div><b className="mono">{money(deal.value)}</b><em>{deal.probability}%</em></div>

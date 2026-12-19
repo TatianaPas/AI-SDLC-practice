@@ -42,10 +42,39 @@
 
 - Added Playwright configuration and a landing-page smoke journey.
 - Use `npm test` for the complete backend, frontend and Playwright suite.
-- Verified `npm test`: 9 backend tests, 3 frontend tests and 1 end-to-end test pass. The command chains all suites with `&&`, so failures stop the run and propagate a non-zero exit code.
+- Verified `npm test`: 12 backend tests, 3 frontend tests and 1 end-to-end test pass. The command chains all suites with `&&`, so failures stop the run and propagate a non-zero exit code.
 - Expanded backend API coverage for activity relationship validation and CRUD, plus dashboard revenue, pipeline and follow-up aggregation. Activity updates now validate referenced records just like activity creation.
 - Compared the dashboard with the selected Sales Ledger mockup in Chrome. Hid crowded chart-axis labels, separated revenue and deal-count scales, matched the horizontal-only trend grid, and added the monthly date range.
 - Updated `npm run dev` to reuse a healthy API already on port 8000 or start it through the project-managed `uv` Python environment.
+
+## Branch review findings recorded
+
+- Pipeline card dragging did not support exact drop positions.
+- Contact details could include organization deals that were not linked to the contact.
+- Contact timelines did not include deal stage changes.
+- Activity edit, delete and follow-up Done actions were missing from the frontend.
+- Activity timestamp serialization could lose timezone context.
+- Organization website and contact email validation was incomplete.
+- The API had an overly broad CORS policy.
+
+## Branch review fixes
+
+- Added exact pipeline-card drop targets and persisted positions for within-column and cross-column moves.
+- Restricted contact detail links to deals whose main contact is the viewed contact.
+- Added linked-deal stage changes to contact timelines.
+- Added activity edit/delete controls and dashboard follow-up Done actions.
+- Normalized API activity timestamps to ISO 8601 UTC instants and require timezone context on input.
+- Added organization website and contact email validation.
+- Removed the API CORS middleware because the frontend and API are served through the local same-origin development proxy.
+
+## Latest branch review fixes
+
+- Added sortable Contacts table headings.
+- Added modal initial focus, Escape handling and keyboard focus trapping/restoration.
+- Added local date and datetime-local formatting helpers for calendar fields and activity timestamps.
+- Preserved original stage probability when switching back to the deal’s original stage.
+- Rejected contact organization moves that would conflict with linked deal organizations.
+- Normalized offset-aware activity timestamps to UTC before SQLite persistence and added completed seeded activity coverage.
 
 ## Run and reset
 

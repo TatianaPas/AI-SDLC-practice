@@ -1,16 +1,16 @@
 from datetime import date, datetime, timezone
 from typing import Optional
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, delete, update, insert
+from urllib.parse import urlsplit
+import re
 
 from .database import get_engine, organizations, contacts, deals, activities, stage_history
 from .rules import STAGES, DEFAULT_PROBABILITIES, CONTACT_STATUSES, ACTIVITY_TYPES, today as fixed_today
 from .seed import seed_database, reset_database
 
 app = FastAPI(title="Accountable")
-app.add_middleware(CORS_ALLOW_ORIGINS := CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
 @app.on_event("startup")
@@ -28,7 +28,8 @@ class OrganizationIn(BaseModel):
     @classmethod
     def valid_url(cls, value):
         if value:
-            if not (value.startswith("http://") or value.startswith("https://")):
+            parsed = urlsplit(value)
+            if parsed.scheme not in ("http", "https") or not parsed.netloc:
                 raise ValueError("Enter a valid absolute URL")
         return value
 
@@ -40,6 +41,13 @@ class ContactIn(BaseModel):
     job_title: Optional[str] = Field(default=None, max_length=120)
     organization_id: Optional[int] = None
     status: str
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value):
+        if value and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
+            raise ValueError("Enter a valid email address")
+        return value
 
     @field_validator("status")
     @classmethod
@@ -67,6 +75,13 @@ class DealIn(BaseModel):
             raise ValueError("Invalid pipeline stage")
         return value
 
+    @field_validator("actual_close_date")
+    @classmethod
+    def actual_close_valid(cls, value, info):
+        if value is not None and info.data.get("stage") != "Won":
+            raise ValueError("Actual close date applies only to Won deals")
+        return value
+
 
 class ActivityIn(BaseModel):
     type: str
@@ -76,6 +91,13 @@ class ActivityIn(BaseModel):
     happened_at: datetime
     follow_up_date: Optional[date] = None
     done: bool = False
+
+    @field_validator("happened_at")
+    @classmethod
+    def instant_required(cls, value):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Happened at must include a timezone")
+        return value
 
     @field_validator("type")
     @classmethod
@@ -97,6 +119,12 @@ def serialize_row(row, date_fields=()):
         if data.get(field) is not None:
             data[field] = data[field].isoformat() if hasattr(data[field], "isoformat") else str(data[field])
     return data
+
+
+def instant_iso(value):
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def validate_relationship(org_id, contact_id):
@@ -269,7 +297,7 @@ def get_contact(record_id: int):
             org = conn.execute(select(organizations).where(organizations.c.id == data["organization_id"])).first()
             data["organization"] = serialize_row(org)
         data["deals"] = []
-        deal_rows = conn.execute(select(deals).where((deals.c.contact_id == record_id) | (deals.c.organization_id == data["organization_id"])).order_by(deals.c.name)).mappings()
+        deal_rows = conn.execute(select(deals).where(deals.c.contact_id == record_id).order_by(deals.c.name)).mappings()
         for deal_row in deal_rows:
             deal = dict(deal_row)
             if deal["expected_close_date"]:
@@ -286,9 +314,18 @@ def timeline_for_contact(conn, contact_id):
     for row in conn.execute(select(activities).where(activities.c.contact_id == contact_id).order_by(activities.c.happened_at.desc())).mappings():
         data = dict(row)
         data["kind"] = "activity"
-        data["happened_at"] = data["happened_at"].isoformat()
+        data["happened_at"] = instant_iso(data["happened_at"])
         data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
         result.append(data)
+    deal_ids = [row[0] for row in conn.execute(select(deals.c.id).where(deals.c.contact_id == contact_id))]
+    if deal_ids:
+        for row in conn.execute(select(stage_history).where(stage_history.c.deal_id.in_(deal_ids)).order_by(stage_history.c.changed_at.desc())).mappings():
+            data = dict(row)
+            data["kind"] = "stage"
+            data["happened_at"] = instant_iso(data["changed_at"])
+            data["text"] = f"Moved from {data['from_stage']} to {data['to_stage']}" if data["from_stage"] else f"Created at {data['to_stage']}"
+            result.append(data)
+    result.sort(key=lambda item: item["happened_at"], reverse=True)
     return result
 
 
@@ -310,8 +347,16 @@ def update_contact(record_id: int, payload: ContactIn):
         validate_relationship(payload.organization_id, None)
     engine = get_engine()
     with engine.begin() as conn:
-        if conn.execute(select(contacts.c.id).where(contacts.c.id == record_id)).first() is None:
+        old = conn.execute(select(contacts).where(contacts.c.id == record_id)).first()
+        if old is None:
             raise HTTPException(404, "Contact not found")
+        if payload.organization_id != old.organization_id:
+            linked_deals = conn.execute(select(deals.c.organization_id).where(deals.c.contact_id == record_id)).scalars().all()
+            if any(deal_org_id != payload.organization_id for deal_org_id in linked_deals):
+                raise HTTPException(
+                    422,
+                    "Contact cannot move organizations while linked deals belong to another organization",
+                )
         conn.execute(update(contacts).where(contacts.c.id == record_id).values(**payload.model_dump()))
         row = conn.execute(select(contacts).where(contacts.c.id == record_id)).first()
     return serialize_row(row)
@@ -399,13 +444,13 @@ def timeline_for_deal(conn, deal_id):
     for row in activity_rows:
         data = dict(row)
         data["kind"] = "activity"
-        data["happened_at"] = data["happened_at"].isoformat()
+        data["happened_at"] = instant_iso(data["happened_at"])
         data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
         result.append(data)
     for row in conn.execute(select(stage_history).where(stage_history.c.deal_id == deal_id).order_by(stage_history.c.changed_at.desc())).mappings():
         data = dict(row)
         data["kind"] = "stage"
-        data["happened_at"] = data["changed_at"].isoformat()
+        data["happened_at"] = instant_iso(data["changed_at"])
         data["text"] = f"Moved from {data['from_stage']} to {data['to_stage']}" if data["from_stage"] else f"Created at {data['to_stage']}"
         result.append(data)
     result.sort(key=lambda item: item["happened_at"], reverse=True)
@@ -489,7 +534,7 @@ def list_activities(contact_id: int = None, deal_id: int = None):
         result = []
         for row in rows:
             data = dict(row)
-            data["happened_at"] = data["happened_at"].isoformat()
+            data["happened_at"] = instant_iso(data["happened_at"])
             data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
             result.append(data)
     return result
@@ -500,10 +545,12 @@ def create_activity(payload: ActivityIn):
     engine = get_engine()
     with engine.begin() as conn:
         validate_activity_relationship(conn, payload.contact_id, payload.deal_id)
-        result = conn.execute(activities.insert().values(**payload.model_dump()))
+        values = payload.model_dump()
+        values["happened_at"] = values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
+        result = conn.execute(activities.insert().values(**values))
         row = conn.execute(select(activities).where(activities.c.id == result.inserted_primary_key[0])).first()
     data = serialize_row(row, ())
-    data["happened_at"] = row.happened_at.isoformat()
+    data["happened_at"] = instant_iso(row.happened_at)
     data["follow_up_date"] = row.follow_up_date.isoformat() if row.follow_up_date else None
     return data
 
@@ -516,10 +563,12 @@ def update_activity(record_id: int, payload: ActivityIn):
         if conn.execute(select(activities.c.id).where(activities.c.id == record_id)).first() is None:
             raise HTTPException(404, "Activity not found")
         validate_activity_relationship(conn, payload.contact_id, payload.deal_id)
-        conn.execute(update(activities).where(activities.c.id == record_id).values(**payload.model_dump()))
+        values = payload.model_dump()
+        values["happened_at"] = values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
+        conn.execute(update(activities).where(activities.c.id == record_id).values(**values))
         row = conn.execute(select(activities).where(activities.c.id == record_id)).first()
     data = serialize_row(row)
-    data["happened_at"] = row.happened_at.isoformat()
+    data["happened_at"] = instant_iso(row.happened_at)
     data["follow_up_date"] = row.follow_up_date.isoformat() if row.follow_up_date else None
     return data
 
@@ -671,7 +720,7 @@ def get_dashboard():
         for row in activity_rows:
             data = dict(row)
             data["kind"] = "activity"
-            data["happened_at"] = data["happened_at"].isoformat()
+            data["happened_at"] = instant_iso(data["happened_at"])
             data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
             recent.append(data)
             if data["follow_up_date"] and not data["done"]:
@@ -681,7 +730,7 @@ def get_dashboard():
         for row in history_rows:
             data = dict(row)
             data["kind"] = "stage"
-            data["happened_at"] = data["changed_at"].isoformat()
+            data["happened_at"] = instant_iso(data["changed_at"])
             data["text"] = f"Moved from {data['from_stage']} to {data['to_stage']}" if data["from_stage"] else f"Created at {data['to_stage']}"
             recent.append(data)
         recent.sort(key=lambda item: item["happened_at"], reverse=True)

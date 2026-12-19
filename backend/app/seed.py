@@ -92,14 +92,14 @@ def seed_database():
 
         now = datetime.now(timezone.utc)
         activity_specs = [
-            ("Call", 1, None, "Renewal call; discussed support coverage.", now - timedelta(days=1), today - timedelta(days=2)),
-            ("Email", 2, None, "Sent proposal and implementation timeline.", now - timedelta(days=2), today - timedelta(days=1)),
-            ("Note", 3, None, "Discovery notes from the leadership meeting.", now - timedelta(hours=5), today + timedelta(days=2)),
-            ("Call", 4, None, "Confirmed the rollout schedule.", now - timedelta(hours=1), today + timedelta(days=4)),
-            ("Note", None, 1, "Renewal call with the operations team.", now - timedelta(days=3), today - timedelta(days=1)),
-            ("Email", None, 2, "Proposal sent for review.", now - timedelta(days=5), today + timedelta(days=6)),
+            ("Call", 1, None, "Renewal call; discussed support coverage.", now - timedelta(days=1), today - timedelta(days=2), True),
+            ("Email", 2, None, "Sent proposal and implementation timeline.", now - timedelta(days=2), today - timedelta(days=1), False),
+            ("Note", 3, None, "Discovery notes from the leadership meeting.", now - timedelta(hours=5), today + timedelta(days=2), False),
+            ("Call", 4, None, "Confirmed the rollout schedule.", now - timedelta(hours=1), today + timedelta(days=4), False),
+            ("Note", None, 1, "Renewal call with the operations team.", now - timedelta(days=3), today - timedelta(days=1), False),
+            ("Email", None, 2, "Proposal sent for review.", now - timedelta(days=5), today + timedelta(days=6), False),
         ]
-        for kind, contact_id, deal_id, desc, happened, follow_up in activity_specs:
+        for kind, contact_id, deal_id, desc, happened, follow_up, done in activity_specs:
             conn.execute(activities.insert().values(
                 type=kind,
                 contact_id=contact_ids[contact_id - 1] if contact_id else None,
@@ -107,7 +107,7 @@ def seed_database():
                 description=desc,
                 happened_at=happened,
                 follow_up_date=follow_up,
-                done=False,
+                done=done,
             ))
     return True
 

@@ -8,6 +8,8 @@ def test_seed_and_health(client):
     response = client.get("/api/organizations")
     assert response.status_code == 200
     assert 5 <= len(response.json()) <= 10
+    activities = client.get("/api/activities").json()
+    assert any(activity["done"] for activity in activities)
 
 
 def test_create_update_stage_and_timeline(client):
@@ -240,3 +242,150 @@ def test_dashboard_aggregates_deals_and_followups(client):
     assert "Completed follow-up" not in followup_descriptions
     assert "Overdue follow-up" in {item["description"] for item in after["overdue_followups"]}
     assert "Due today follow-up" in {item["description"] for item in after["upcoming_followups"]}
+
+
+def test_field_validation_and_timezone_context(client):
+    invalid_org = client.post("/api/organizations", json={
+        "name": "Invalid URL",
+        "website": "example.com",
+    })
+    assert invalid_org.status_code == 422
+
+    invalid_contact = client.post("/api/contacts", json={
+        "name": "Invalid Email",
+        "email": "not-an-email",
+        "status": "Lead",
+    })
+    assert invalid_contact.status_code == 422
+
+    org = client.post("/api/organizations", json={"name": "Validation Co"}).json()
+    contact = client.post("/api/contacts", json={
+        "name": "Timezone Contact",
+        "organization_id": org["id"],
+        "status": "Lead",
+    }).json()
+    invalid_activity = client.post("/api/activities", json={
+        "type": "Note",
+        "deal_id": None,
+        "contact_id": contact["id"],
+        "description": "Timezone test",
+        "happened_at": "2026-12-20T10:00:00",
+    })
+    assert invalid_activity.status_code == 422
+
+    activity = client.post("/api/activities", json={
+        "type": "Note",
+        "deal_id": None,
+        "contact_id": contact["id"],
+        "description": "Timezone instant",
+        "happened_at": "2026-12-20T10:00:00+02:00",
+    })
+    assert activity.status_code == 201
+    assert activity.json()["happened_at"].endswith("Z")
+
+
+def test_contact_move_rejects_linked_deals(client):
+    org_one = client.post("/api/organizations", json={"name": "Org One"}).json()
+    org_two = client.post("/api/organizations", json={"name": "Org Two"}).json()
+    contact = client.post("/api/contacts", json={
+        "name": "Move Me",
+        "organization_id": org_one["id"],
+        "status": "Lead",
+    }).json()
+    client.post("/api/deals", json={
+        "name": "Linked Deal",
+        "organization_id": org_one["id"],
+        "contact_id": contact["id"],
+        "stage": "New",
+        "value": 100,
+        "probability": 10,
+        "expected_close_date": "2026-12-25",
+    })
+
+    response = client.patch(f"/api/contacts/{contact['id']}", json={
+        "name": "Move Me",
+        "organization_id": org_two["id"],
+        "status": "Lead",
+    })
+    assert response.status_code == 422
+    unchanged = client.get(f"/api/contacts/{contact['id']}").json()
+    assert unchanged["organization_id"] == org_one["id"]
+
+
+def test_contact_links_and_stage_timeline(client):
+    org = client.post("/api/organizations", json={"name": "Timeline Co"}).json()
+    linked = client.post("/api/contacts", json={
+        "name": "Linked Contact",
+        "organization_id": org["id"],
+        "status": "Lead",
+    }).json()
+    unrelated = client.post("/api/contacts", json={
+        "name": "Unrelated Contact",
+        "organization_id": org["id"],
+        "status": "Lead",
+    }).json()
+    linked_deal = client.post("/api/deals", json={
+        "name": "Linked Deal",
+        "organization_id": org["id"],
+        "contact_id": linked["id"],
+        "stage": "New",
+        "value": 100,
+        "probability": 10,
+        "expected_close_date": "2026-12-25",
+    }).json()
+    client.post("/api/deals", json={
+        "name": "Unlinked Deal",
+        "organization_id": org["id"],
+        "contact_id": unrelated["id"],
+        "stage": "New",
+        "value": 100,
+        "probability": 10,
+        "expected_close_date": "2026-12-25",
+    })
+
+    client.patch(f"/api/deals/{linked_deal['id']}", json={
+        "name": "Linked Deal",
+        "organization_id": org["id"],
+        "contact_id": linked["id"],
+        "stage": "Proposal",
+        "value": 100,
+        "probability": 10,
+        "expected_close_date": "2026-12-25",
+    })
+
+    detail = client.get(f"/api/contacts/{linked['id']}").json()
+    assert [deal["name"] for deal in detail["deals"]] == ["Linked Deal"]
+    assert any(
+        item["kind"] == "stage" and item["text"] == "Moved from New to Proposal"
+        for item in detail["timeline"]
+    )
+
+
+def test_pipeline_exact_reorder(client):
+    org = client.post("/api/organizations", json={"name": "Order Co"}).json()
+    deals = []
+    for name in ("One", "Two", "Three"):
+        deals.append(client.post("/api/deals", json={
+            "name": name,
+            "organization_id": org["id"],
+            "stage": "New",
+            "value": 100,
+            "probability": 10,
+            "expected_close_date": "2026-12-25",
+        }).json())
+
+    response = client.put(f"/api/pipeline/{deals[2]['id']}", json={
+        "stage": "New",
+        "position": 0,
+    })
+    assert response.status_code == 200
+
+    pipeline = client.get("/api/pipeline").json()
+    new_column = next(column for column in pipeline if column["stage"] == "New")
+    created_ids = {deal["id"] for deal in deals}
+    created_order = [
+        card["name"]
+        for card in new_column["cards"]
+        if card["id"] in created_ids
+    ]
+    assert created_order == ["Three", "One", "Two"]
