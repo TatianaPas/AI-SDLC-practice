@@ -1,0 +1,324 @@
+# Accountable MVP Specification
+
+## Concerns and assumptions
+
+1. **Offline behavior:** the MVP must work fully offline. It uses only the local application, local SQLite data and locally served frontend assets; no internet connection or external service is required.
+2. **Linked-record deletion:** deletion cascades everywhere. Deleting an organization deletes its contacts, deals and activities. Deleting a contact deletes its deals and activities. Deleting a deal deletes its activities.
+3. **The app is single-user and local.** Shared cloud storage and multi-device access are future work; no ownership or audit history is required.
+4. **Modern Chrome is the only supported browser.** Responsive phone layouts and dark mode are out of scope.
+5. **Time values use the computer's local timezone.** Dates are represented as calendar dates; activity timestamps are local timestamps.
+6. **Every deal requires a close date.** This applies to open, Won and Lost deals.
+
+## Purpose
+
+Accountable is a local, single-user sales CRM. The MVP gives one salesperson one place to manage organizations, contacts, deals, activities, follow-ups and pipeline progress.
+
+The primary journey is:
+
+1. Add an organization and a lead or customer.
+2. Add a deal for that organization and contact.
+3. Move the deal through stages and optionally change its probability.
+4. Log an activity or follow-up.
+5. See the deal and follow-up reflected on the dashboard.
+
+## In scope
+
+- Dashboard, organizations, contacts, deals and pipeline sections
+- CRUD for organizations, contacts and deals
+- Search and sortable table columns
+- Contact status filtering
+- Contact and deal detail pages with linked records
+- Activities and follow-ups
+- Deal stage changes and pipeline card ordering
+- Persistent local SQLite data
+- Realistic sample data
+- Sample-data reset
+
+## Out of scope
+
+- Sign-in, accounts, permissions or audit attribution
+- Shared or multi-device data
+- Dark mode or phone layouts
+- AI features
+- Email, calendar or phone integrations
+- Currencies other than USD
+- Reports beyond the dashboard
+- Tags or custom fields
+- Editing pipeline stages
+- Import or export
+- Backup or data export
+
+## Records
+
+### Organization
+
+Fields:
+
+- Name: required, text, 1-120 characters
+- Website: optional, valid absolute URL
+- Industry: optional, text, 1-80 characters
+- Notes: optional, text
+
+Relationships:
+
+- Has many contacts
+- Has many deals
+
+### Contact
+
+Fields:
+
+- Name: required, text, 1-120 characters
+- Email: optional, valid email address
+- Phone: optional, text, 1-40 characters
+- Job title: optional, text, 1-120 characters
+- Organization: optional
+- Status: required: Lead, Qualified or Customer
+
+The Contacts table filters by status. A lead is represented only by `Status = Lead`; there is no separate lead record type.
+
+### Deal
+
+Fields:
+
+- Name: required, text, 1-120 characters
+- Organization: required
+- Main contact: optional, but if set must belong to the selected organization
+- Stage: required: New, Qualified, Proposal, Negotiation, Won or Lost
+- Value: required, whole US dollars, zero or greater
+- Probability of close: required, integer from 0 through 100
+- Expected or actual close date: required
+
+Default probabilities:
+
+| Stage | Probability |
+|---|---:|
+| New | 10% |
+| Qualified | 25% |
+| Proposal | 50% |
+| Negotiation | 75% |
+| Won | 100% |
+| Lost | 0% |
+
+When a deal moves to another stage, set probability to the stage default unless the probability was manually changed while in the current stage. A manual probability edit is retained until the next stage change.
+
+Late deals are open deals whose close date is before today's date. The table and pipeline card show a visible late state.
+
+### Activity
+
+Fields:
+
+- Type: required: Note, Call or Email
+- Related contact or deal: exactly one must be selected
+- Description: required, text, 1-5000 characters
+- Happened at: required local timestamp
+- Follow-up date: optional local date
+- Done: false by default
+
+Activities may be created, edited and deleted from a contact or deal detail page. Editing or deleting an activity is also available where its record is shown.
+
+## Stage and timeline behavior
+
+- Every deal stage change creates one timeline entry with text such as `Moved from Proposal to Negotiation`.
+- Stage-change entries appear only once in the timeline and dashboard recent activity.
+- A stage changed to the same stage does not create an entry.
+- Activity entries appear newest first.
+- Stage-change entries use the stage-change timestamp.
+- Follow-ups remain on the dashboard while undone, then disappear after they are marked done.
+- Marking a follow-up done does not delete or edit the activity.
+
+## Deletion behavior
+
+Every delete action opens a confirmation dialog. The dialog names the record and explicitly lists any linked records that will be affected.
+
+The MVP behavior is:
+
+- Deleting an organization deletes all contacts belonging to it, all deals belonging to it and all activities linked to those contacts or deals.
+- Deleting a contact deletes all deals that list it as the main contact and all activities linked to it.
+- Deleting a deal deletes all activities linked to it.
+
+## Dashboard
+
+The dashboard is the landing page and is responsive to data changes without a page refresh.
+
+It shows:
+
+- Revenue won for the selected period, grouped month by month
+- Won deal count for the selected period
+- Open pipeline value
+- Open pipeline weighted value, calculated as each open deal's value multiplied by probability
+- A visual pipeline by stage
+- A sales funnel showing the value reaching each stage
+- Recent activity, newest first
+- Upcoming and overdue follow-ups
+
+Calculation rules:
+
+- Won revenue uses deal value for deals currently in Won, grouped by actual close date or expected close date if no actual close date is stored.
+- Open deals exclude Won and Lost.
+- Pipeline totals include open deals only.
+- Weighted pipeline value is rounded to whole US dollars for display.
+- The funnel shows the total deal value at each stage for deals currently in that stage. It does not include later-stage value twice.
+- Recent activity combines manually logged activities and deal stage-change entries, newest first.
+- A follow-up is overdue when its date is before today and `Done` is false.
+- A follow-up is upcoming when its date is today or later and `Done` is false.
+
+The dashboard includes at least:
+
+- A line chart for won revenue by month
+- A bar chart for won deal count by month
+- A pipeline or funnel visual with stage value
+- Summary tiles for won revenue, won deals, open value and weighted pipeline
+- A follow-up list with overdue items visually distinct
+
+## Pipeline board
+
+- Six fixed columns: New, Qualified, Proposal, Negotiation, Won and Lost
+- Cards show name, organization, value, probability and a late-deal indicator
+- Board and column headers show total value and weighted revenue for open deals
+- Won and Lost cards are included in the board but excluded from open totals
+- Dragging a card between columns changes stage and applies stage-probability rules
+- Dragging within a column changes its position
+- Card position is persisted and survives refresh and restart
+- Dropping at a location creates that exact position
+- Moving a card updates totals and recent activity immediately
+- Each column offers Add Deal and creates the deal in that column
+
+Card ordering is scoped within a stage and persisted by an integer position. Moving or reordering cards normalizes positions so no gaps are left.
+
+## Tables
+
+The Organizations, Contacts and Deals tables provide:
+
+- Search
+- Sortable column headings
+- Add action
+- Edit action on each row
+- Delete action on each row
+- Clear empty states
+- Pagination or virtual scrolling if needed for later growth
+
+Organization and contact detail pages show linked deals and contacts as applicable.
+
+Contacts support status filtering. Deals support sorting by close date, value, stage and name.
+
+## Forms and validation
+
+- Forms use clear labels, inline validation and accessible error summaries.
+- Required fields are visibly marked.
+- Unsaved changes use normal browser behavior; no special draft persistence is required.
+- Saving success updates the relevant page and returns the user to the record table or detail page.
+- Save and delete failures show a concise error and leave the data unchanged.
+
+## Visual design
+
+### Brand
+
+- Headings and body: Instrument Sans
+- Accent text and quotes: Instrument Serif
+- Code, numbers and identifiers: JetBrains Mono
+- Page background: `#F0F4F5`
+- White panels and cards
+- Midnight text: `#073B4C`
+- Primary: Sea Green `#06D6A0`
+- Secondary: Marigold `#FFC145`
+- Tertiary: Coral `#F78C6B`
+- Information: Cerulean `#118AB2`
+- Highlight or alert: Raspberry `#EF476F`
+
+Use Sea Green, Marigold and Coral for side-by-side pipeline stages or chart series. Add Cerulean and Raspberry when five series or states are needed. Use darkened forms of bright colors for small text on light surfaces.
+
+Panels use rounded corners and no outlines. Do not use gradient fills or borders along one edge.
+
+Tone is plain business English, concise and direct. No exclamation marks or overly profound AI-style language.
+
+### Layout
+
+- Persistent left navigation on laptop and desktop
+- Dashboard first in navigation
+- Page heading and primary action aligned at the top
+- Search and filters above tables
+- Detail pages use a header, summary card, linked-record sections and timeline
+- Pipeline board uses the full workspace width with horizontal overflow if needed
+- Modals use clear titles, destructive confirmation states and keyboard dismissal
+
+### States
+
+- Empty: explain the missing data and offer the relevant Add action
+- Loading: use restrained skeleton or progress states
+- Error: show a concise recoverable message
+- Late: use Raspberry for text or status, never as a decoration-only indicator
+- Overdue: use Raspberry
+- Upcoming: use Cerulean or Midnight
+- Done: show subdued success styling
+
+## Architecture
+
+- React and TypeScript in `frontend/`
+- Vite for the frontend
+- FastAPI in `backend/`
+- SQLAlchemy Core in the backend
+- SQLite as local persistence
+- Frontend data comes from JSON API endpoints
+- Root npm scripts run frontend and backend together
+- Popular maintained libraries are preferred for tables, charts and drag-and-drop
+
+## API behavior
+
+The JSON API provides CRUD operations for organizations, contacts, deals and activities, plus:
+
+- Pipeline read and stage/reorder updates
+- Dashboard aggregates
+- Reset to sample data
+
+API responses use JSON and consistent HTTP status codes. Validation errors identify the field and message. Mutating operations reject invalid relationships and state changes.
+
+## Persistence and startup
+
+- SQLite is initialized automatically when missing
+- The database is filled with sample data only when it is new
+- `npm run dev` starts frontend and backend together
+- `npm run seed` resets to sample data
+- Refreshes and restarts preserve user changes
+- Tests use a separate database and cannot change the user's data
+
+## Acceptance tests
+
+### Backend
+
+- CRUD and validation for all records
+- Organizations, contacts and deals cascade or unlink according to documented deletion behavior
+- Stage changes apply probability defaults correctly
+- Manual probabilities survive non-stage edits and are retained through same-stage moves
+- Timeline entries are created for stage changes
+- Card ordering persists and normalizes positions
+- Dashboard aggregates match persisted data
+- Follow-up state is reflected correctly
+- Seed and reset behavior
+
+### Frontend
+
+- Search and sorting
+- Contact status filtering
+- Form validation and relationship constraints
+- Delete confirmations
+- Activity and follow-up interactions
+- Pipeline drag between columns and within one column
+- Immediate dashboard updates
+- Brand, empty, loading and error states
+
+### End to end
+
+- Start, sample data and dashboard
+- Add, search, sort, edit and delete each record type
+- Refresh and restart retain changes
+- Add a deal on the pipeline board and move it between stages
+- Reorder a card in its own column and verify its position after refresh
+- Log and complete a follow-up
+- Verify timeline entries and dashboard updates
+- Reset sample data
+- Run the primary journey in modern Chrome with no console errors
+
+## Definition of done
+
+The app meets the intent and this specification, passes the unit and end-to-end tests, starts with one documented command, persists changes, resets with one command and has been used end to end in modern Chrome.

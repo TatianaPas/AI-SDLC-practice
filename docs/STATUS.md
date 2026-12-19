@@ -1,1 +1,4 @@
 - Brand guidelines are available as the `brand` project skill for UI work.
+- The MVP intent is complete, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.
+- The MVP specification is complete in `docs/spec.md`, including requirements, data models, interactions, dashboard rules, visual design and acceptance tests.
+- Resolved MVP concerns: full offline operation, cascade deletion for linked records, local-timezone date handling, and required close dates for every deal.
