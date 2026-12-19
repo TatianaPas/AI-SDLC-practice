@@ -49,7 +49,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 
 - The technology in `docs/TECH_STACK.md`.
 - It runs locally with one documented command that works on Mac, Linux and Windows.
-- Offline/no-internet use is not a firm MVP requirement; internet may be required during use until the requirement is clarified.
+- The MVP must work fully offline on the user's own computer; no external service or internet connection is required.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
 - Not in the MVP: sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
@@ -72,4 +72,3 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 
 - Sign-in, several people sharing the same data, and a record of who did what are for a later intent.
 - A shared cloud database and access across multiple devices are preferred directions for later versions, but the deployment and synchronization model is not decided.
-- Deletion semantics for linked records have no strong MVP preference. The implementation should choose a clear, confirmed behavior and explain what will be deleted or affected.
