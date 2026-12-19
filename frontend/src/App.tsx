@@ -146,13 +146,16 @@ function Dashboard() {
     deals: data.monthly_won_counts[index],
   }));
   const funnelData = Object.entries(data.funnel).map(([stage, value]) => ({ stage, value }));
+  const now = new Date();
+  const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const periodMonth = now.toLocaleDateString("en-US", { month: "short" });
 
   return (
     <>
       <header className="page-header">
         <div>
           <h1>{data.current_month} sales</h1>
-          <p className="period">Monthly overview</p>
+          <p className="period">Monthly overview · 1-{periodEnd} {periodMonth}</p>
         </div>
         <button className="primary-button" onClick={() => navigate("/pipeline")}><Plus size={16} />Add deal</button>
       </header>
@@ -178,10 +181,17 @@ function Dashboard() {
             <BarChart data={chartData}>
               <CartesianGrid vertical={false} stroke="#EDF1F2" />
               <XAxis dataKey="month" tickLine={false} axisLine={false} />
-              <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => shortMoney(Number(value))} />
-              <Tooltip formatter={(value) => money(Number(value))} />
-              <Bar dataKey="revenue" fill="#06D6A0" radius={[5, 5, 1, 1]} />
-              <Bar dataKey="deals" fill="#FFC145" radius={[5, 5, 1, 1]} />
+              <YAxis yAxisId="revenue" hide />
+              <YAxis yAxisId="deals" orientation="right" hide />
+              <Tooltip formatter={(value, name) => {
+                if (name === "deals") {
+                  const count = Number(value);
+                  return [`${count} ${count === 1 ? "deal" : "deals"}`, "Won deals"];
+                }
+                return [money(Number(value)), "Revenue"];
+              }} />
+              <Bar yAxisId="revenue" dataKey="revenue" fill="#06D6A0" radius={[5, 5, 1, 1]} />
+              <Bar yAxisId="deals" dataKey="deals" fill="#FFC145" radius={[5, 5, 1, 1]} />
             </BarChart>
           </ResponsiveContainer>
         </article>
@@ -191,9 +201,9 @@ function Dashboard() {
           <p>Last six months</p>
           <ResponsiveContainer width="100%" height={210}>
             <LineChart data={chartData}>
-              <CartesianGrid stroke="#EDF1F2" />
+              <CartesianGrid vertical={false} stroke="#EDF1F2" />
               <XAxis dataKey="month" tickLine={false} axisLine={false} />
-              <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => shortMoney(Number(value))} />
+              <YAxis tick={false} tickLine={false} axisLine={false} width={32} />
               <Tooltip formatter={(value) => money(Number(value))} />
               <Line type="monotone" dataKey="revenue" stroke="#118AB2" strokeWidth={4} dot={{ r: 4 }} />
             </LineChart>
