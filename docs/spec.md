@@ -1,12 +1,88 @@
 # Accountable MVP Specification
 
+## Requirement IDs
+
+These IDs identify the normative MVP requirements in this document. `docs/plan.md` maps each ID to implementation work and proof.
+
+### Product and runtime
+
+- **SYS-01**: Build a single-user sales CRM for one salesperson, with Dashboard, Organizations, Contacts, Deals and Pipeline sections; Dashboard is the landing page.
+- **SYS-02**: Run locally with `npm run dev`, which starts the frontend and backend together on Windows, macOS and Linux.
+- **SYS-03**: Work fully offline after installation: serve all application assets locally and make no runtime requests to external services.
+- **SYS-04**: Persist all changes in local SQLite across browser refreshes and application restarts. Seed sample data only for a new database; `npm run seed` resets it.
+- **SYS-05**: Provide realistic sample data with 5-10 organizations, 10-20 contacts and approximately 20 deals, covering every stage/status and upcoming, overdue and completed activities.
+- **SYS-06**: Support modern desktop Chrome in light mode. Dashboard and common actions feel immediate on a typical laptop or desktop.
+- **SYS-07**: Use the selected Sales Ledger mockup as the dashboard's visual foundation and follow the brand requirements below.
+
+### Records and validation
+
+- **ORG-01**: Organizations have a required 1-120 character name and optional valid absolute website URL, industry (up to 80 characters) and notes.
+- **ORG-02**: An organization has many contacts and many deals; its detail page shows its linked contacts and deals.
+- **CON-01**: Contacts have a required 1-120 character name, optional valid email, phone (up to 40 characters), job title (up to 120 characters), optional organization and required Lead, Qualified or Customer status.
+- **CON-02**: Leads are contacts with Lead status; the Contacts table can filter by status and each contact page shows its organization and timeline.
+- **CON-03**: A contact detail page shows its linked deals.
+- **DEAL-01**: Deals have a required 1-120 character name, organization, stage, whole-dollar USD value of zero or greater, probability from 0 to 100 and required expected close date. Actual close date is optional and is entered when a Won deal's actual date differs from its expected date.
+- **DEAL-02**: A deal's optional main contact must belong to its selected organization.
+- **DEAL-03**: Fixed stages and default probabilities are New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100% and Lost 0%.
+- **DEAL-04**: A real stage change sets the new stage's default probability; a manually set probability remains until the next real stage change. A same-stage update does not count as a stage change.
+- **DEAL-05**: A deal is late only when it is open and its expected close date is before the computer's local date; show late state in the Deals table and pipeline card.
+- **DEAL-06**: A deal detail page shows its organization, main contact, deal details and timeline.
+- **ACT-01**: An activity has Note, Call or Email type, a 1-5000 character description, happened-at timestamp, optional follow-up date and Done state defaulting to false.
+- **ACT-02**: Each activity relates to exactly one contact or one deal, and can be created, edited and deleted from its record context.
+- **ACT-03**: Persist activity timestamps as ISO 8601 instants; display and enter them in the computer's local timezone. Deal close dates and follow-up dates are calendar dates.
+
+### Relationships, timelines and deletion
+
+- **REL-01**: Reject invalid organization/contact relationships and invalid record references without changing data.
+- **DEL-01**: Every delete action requires confirmation and explains/counts linked records affected before deletion.
+- **DEL-02**: Deleting an organization cascades to its contacts, deals and their activities.
+- **DEL-03**: Deleting a contact cascades to deals listing it as main contact and to activities linked to it.
+- **DEL-04**: Deleting a deal cascades to activities linked to it.
+- **TIME-01**: Every actual deal stage change creates exactly one timeline entry; no entry is created when the stage is unchanged.
+- **TIME-02**: Contact and deal timelines show activities newest first and include stage-change entries.
+- **TIME-03**: Dashboard recent activity combines manually logged activities and stage-change entries newest first.
+- **TIME-04**: Follow-ups remain visible on the dashboard while undone; a follow-up is overdue before today and upcoming today or later. Marking done removes it from the unfinished list without deleting the activity.
+
+### Tables and forms
+
+- **UI-01**: Organizations, Contacts and Deals tables provide search, sortable headings, add, edit and delete actions.
+- **UI-02**: Contacts can be filtered by status; Deals can be sorted by close date, value, stage and name.
+- **UI-03**: Forms have clear labels, visibly mark required fields, validate inline and provide accessible error summaries.
+- **UI-04**: Successful saves update the relevant view and return to the record table or detail context; save/delete failures give a concise error and leave data unchanged.
+- **UI-05**: Empty states explain the missing data and offer the relevant add action; loading and error states are clear and recoverable.
+- **UI-06**: Dialogs have clear titles, support keyboard dismissal and preserve accessible keyboard focus.
+- **UI-07**: Use persistent left navigation with Dashboard first; align page titles and primary actions, keep search/filters above tables, and allow horizontal overflow for the pipeline board.
+
+### Dashboard and pipeline
+
+- **DASH-01**: Dashboard shows won revenue and won deal count grouped by month, open pipeline value and weighted value, stage pipeline/funnel values, recent activity and upcoming/overdue follow-ups.
+- **DASH-02**: Won revenue uses deals currently Won and groups by actual close date, falling back to required close date when no actual close date is stored.
+- **DASH-03**: Open pipeline excludes Won and Lost. Weighted value is deal value multiplied by probability and rounded to whole USD for display.
+- **DASH-04**: Stage funnel totals include deals currently at each stage only; later-stage values are not counted again in earlier stages.
+- **DASH-05**: Dashboard includes a line chart for monthly won revenue, a bar chart for monthly won deal count, a pipeline/funnel visual, summary tiles and a visually distinct overdue follow-up list. Data changes update without a page refresh.
+- **DASH-06**: Summary tiles show the current local calendar month. Revenue and won-deal charts show the current month and five preceding calendar months; no period selector is required in the MVP.
+- **PIPE-01**: Pipeline shows six fixed stage columns and deal cards with deal name, organization, value, probability and late state.
+- **PIPE-02**: Board and column headers show open-deal total value and weighted revenue; Won and Lost cards remain visible but are excluded from open totals.
+- **PIPE-03**: Dragging between columns changes stage and applies probability rules; dragging within a column changes persisted card order. A drop location determines the resulting position.
+- **PIPE-04**: Moving a card updates totals and recent activity immediately. Each column can add a deal directly at that stage.
+
+### Brand, architecture and completion
+
+- **BRAND-01**: Use Instrument Sans for headings/body, Instrument Serif for accent text, JetBrains Mono for numbers/identifiers, page `#F0F4F5`, white panels, Midnight `#073B4C`, Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#118AB2` and Raspberry `#EF476F`. Follow the specified color roles and keep bright small text darkened for legibility.
+- **BRAND-02**: Panels are rounded without outlines; avoid one-edge borders and overused gradients. Use concise plain business English and always show currency with amounts.
+- **BRAND-03**: Detail pages use a header, summary, linked-record sections and timeline. Empty states explain and offer an action; loading and errors are clear; overdue/late states use Raspberry and upcoming states use Cerulean or Midnight.
+- **ARCH-01**: Use React/TypeScript with Vite, FastAPI, SQLAlchemy Core and SQLite, with frontend data obtained through a JSON API. Use maintained libraries for tables, charts and drag-and-drop.
+- **ARCH-02**: API uses consistent JSON responses and HTTP status codes, reports field validation errors, and rejects invalid mutations.
+- **DONE-01**: Pass backend pytest, frontend Vitest and Playwright Test with installed Chrome; tests use a separate database.
+- **DONE-02**: Complete a real-browser walkthrough of every section and action, verify the visual design and primary user journey, and have no browser console errors.
+
 ## Concerns and assumptions
 
 1. **Offline behavior:** the MVP must work fully offline. It uses only the local application, local SQLite data and locally served frontend assets; no internet connection or external service is required.
 2. **Linked-record deletion:** deletion cascades everywhere. Deleting an organization deletes its contacts, deals and activities. Deleting a contact deletes its deals and activities. Deleting a deal deletes its activities.
 3. **The app is single-user and local.** Shared cloud storage and multi-device access are future work; no ownership or audit history is required.
 4. **Modern Chrome is the only supported browser.** Responsive phone layouts and dark mode are out of scope.
-5. **Time values use the computer's local timezone.** Dates are represented as calendar dates; activity timestamps are local timestamps.
+5. **Time values use the computer's local timezone.** Dates are calendar dates; timestamps are persisted as ISO 8601 instants and presented in local time.
 6. **Every deal requires a close date.** This applies to open, Won and Lost deals.
 
 ## Purpose
@@ -101,7 +177,8 @@ Fields:
 - Stage: required: New, Qualified, Proposal, Negotiation, Won or Lost
 - Value: required, whole US dollars, zero or greater
 - Probability of close: required, integer from 0 through 100
-- Expected or actual close date: required
+- Expected close date: required for every deal, including Won and Lost deals
+- Actual close date: optional; applies to Won deals and is used for won-revenue grouping when present
 
 Default probabilities:
 
@@ -116,7 +193,7 @@ Default probabilities:
 
 When a deal moves to another stage, set probability to the stage default unless the probability was manually changed while in the current stage. A manual probability edit is retained until the next stage change.
 
-Late deals are open deals whose close date is before today's date. The table and pipeline card show a visible late state.
+Late deals are open deals whose expected close date is before today's local date. The table and pipeline card show a visible late state.
 
 ### Activity
 
@@ -125,7 +202,7 @@ Fields:
 - Type: required: Note, Call or Email
 - Related contact or deal: exactly one must be selected
 - Description: required, text, 1-5000 characters
-- Happened at: required local timestamp
+- Happened at: required timestamp entered and displayed in local time, persisted as an ISO 8601 instant
 - Follow-up date: optional local date
 - Done: false by default
 
@@ -137,7 +214,7 @@ Activities may be created, edited and deleted from a contact or deal detail page
 - Stage-change entries appear only once in the timeline and dashboard recent activity.
 - A stage changed to the same stage does not create an entry.
 - Activity entries appear newest first.
-- Stage-change entries use the stage-change timestamp.
+- Stage-change entries use the stage-change timestamp and display it in local time.
 - Follow-ups remain on the dashboard while undone, then disappear after they are marked done.
 - Marking a follow-up done does not delete or edit the activity.
 
@@ -148,7 +225,7 @@ Every delete action opens a confirmation dialog. The dialog names the record and
 The MVP behavior is:
 
 - Deleting an organization deletes all contacts belonging to it, all deals belonging to it and all activities linked to those contacts or deals.
-- Deleting a contact deletes all deals that list it as the main contact and all activities linked to it.
+- Deleting a contact deletes all deals that list it as the main contact and all activities linked to it or to those deals.
 - Deleting a deal deletes all activities linked to it.
 
 ## Dashboard
@@ -157,8 +234,8 @@ The dashboard is the landing page and is responsive to data changes without a pa
 
 It shows:
 
-- Revenue won for the selected period, grouped month by month
-- Won deal count for the selected period
+- Revenue won for the current local calendar month and monthly chart history for the current and five preceding months
+- Won deal count for the current local calendar month and monthly chart history for the current and five preceding months
 - Open pipeline value
 - Open pipeline weighted value, calculated as each open deal's value multiplied by probability
 - A visual pipeline by stage

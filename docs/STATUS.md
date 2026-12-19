@@ -4,3 +4,5 @@
 - Resolved MVP concerns: full offline operation, cascade deletion for linked records, local-timezone date handling, and required close dates for every deal.
 - Three dashboard mockups are available in `docs/mockups/`: the command-deck, sales-ledger and pipeline-focus concepts, each with a PNG screenshot beside its HTML. Their navigation buttons switch to organizations, contacts, deals and pipeline views, and their Add Deal actions open a deal form.
 - Mockup 2, Sales Ledger, is the selected dashboard design and is recorded in `docs/spec.md`.
+- A streamlined four-section implementation plan is recorded in `docs/plan.md`, with essential phases, focused tests and a concise traceability matrix.
+- The MVP specification's 54 requirement IDs are all mapped to implementation phases and proof in `docs/plan.md`.
