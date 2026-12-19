@@ -1,1 +1,2 @@
 - Brand guidelines are available as the `brand` project skill for UI work.
+- The MVP intent is complete, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.

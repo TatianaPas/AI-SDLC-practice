@@ -8,6 +8,8 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. This first version, the MVP, is a complete sales CRM for one person, running on their own computer. Think of it as a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
 
+The MVP should deliver both a complete end-to-end CRM workflow and a highly polished demo. The primary success journey is: add a lead or contact, add a deal, move the deal through stages, add an activity or follow-up, and see the follow-up and deal progress reflected on the dashboard.
+
 ### Five sections
 
 - **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month, the open pipeline and its expected revenue (each deal's value times its probability of close), a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. It should be visually stunning, with at least a line chart, a bar chart and a visual of the pipeline. Which figures each one shows, and how, is the designer's call.
@@ -31,22 +33,28 @@ From any contact or deal you can log an activity (a note, call or email) and giv
 
 Accountable comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past months, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue.
 
+The sample set should be small and realistic: approximately 5-10 organizations, 10-20 contacts and 20 deals.
+
 ### Look and feel
 
 The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
 
 ## Affected users and systems
 
-- One salesperson, using Accountable on their own computer every day. The rest of the sales team joins later.
+- One salesperson, using Accountable on their own laptop or desktop every day. The rest of the sales team joins later.
 - No other systems are involved yet.
+- Shared access across multiple devices or users is not required by the MVP. A shared cloud database is the preferred direction for a later version.
 
 ## Constraints
 
 - The technology in `docs/TECH_STACK.md`.
-- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
+- It runs locally with one documented command that works on Mac, Linux and Windows.
+- Offline/no-internet use is not a firm MVP requirement; internet may be required during use until the requirement is clarified.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
 - Not in the MVP: sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+- Backup and export are not required in the MVP. Persistence and the sample-data reset command are sufficient.
+- The MVP is optimized for a typical laptop or desktop and modern Chrome. Dashboard and common actions should feel immediate, with no perceptibly slow operations.
 
 ## Success criteria
 
@@ -58,8 +66,10 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up.
 7. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
 8. Before it's called done, someone has used it end to end in a real browser, the way a salesperson would: every section and every action above, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.
+9. The complete primary journey works smoothly in modern Chrome, and common actions and the dashboard feel immediate on a typical laptop or desktop.
 
 ## Open questions
 
 - Sign-in, several people sharing the same data, and a record of who did what are for a later intent.
-- Making Accountable available to people beyond the computer it runs on is for later too.
+- A shared cloud database and access across multiple devices are preferred directions for later versions, but the deployment and synchronization model is not decided.
+- Deletion semantics for linked records have no strong MVP preference. The implementation should choose a clear, confirmed behavior and explain what will be deleted or affected.
