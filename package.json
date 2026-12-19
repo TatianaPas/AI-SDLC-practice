@@ -1,0 +1,20 @@
+{
+  "name": "accountable",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,green \"node scripts/start-api-dev.mjs\" \"npm run dev -w frontend\"",
+    "seed": "python -m backend.app.seed",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test:backend": "uv run pytest backend/tests -q",
+    "test:frontend": "npm run test -w frontend",
+    "test:e2e": "playwright test",
+    "check": "npm run test:backend && npm run test:frontend"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "concurrently": "^9.2.1"
+  }
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accountable - Command Deck</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&display=swap');
+    :root { --page:#F0F4F5; --ink:#073B4C; --green:#06D6A0; --marigold:#FFC145; --coral:#F78C6B; --blue:#118AB2; --raspberry:#EF476F; --mist:#CDD8DB; --white:#fff; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--page); color:var(--ink); font-family:"Instrument Sans",sans-serif; }
+    .shell { min-height:100vh; display:grid; grid-template-columns:232px 1fr; }
+    nav { background:#073B4C; color:#CDD8DB; padding:28px 20px; display:flex; flex-direction:column; }
+    .brand { display:flex; align-items:center; gap:11px; color:white; font-size:21px; font-weight:700; margin-bottom:38px; }
+    .mark { width:34px; height:34px; border-radius:10px; background:var(--green); display:grid; place-items:center; color:var(--ink); font-family:"Instrument Serif"; font-size:24px; }
+    .nav-item { height:44px; display:flex; align-items:center; gap:12px; padding:0 12px; border-radius:10px; color:#CDD8DB; font-size:14px; }
+    .nav-item.active { background:#0C4A5C; color:white; border-left:4px solid var(--green); }
+    .nav-icon { width:20px; height:20px; border:2px solid currentColor; border-radius:6px; }
+    main { padding:28px 34px 34px; min-width:0; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+    h1 { margin:0; font-family:"Instrument Serif",serif; font-size:43px; font-weight:400; letter-spacing:-1px; }
+    .header-actions { display:flex; align-items:center; gap:12px; }
+    .date { color:#55717A; font-size:13px; }
+    .add { border:0; background:var(--green); color:var(--ink); height:42px; padding:0 17px; border-radius:11px; font-weight:700; }
+    .avatar { width:42px; height:42px; border-radius:50%; background:var(--marigold); display:grid; place-items:center; font-weight:700; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
+    .stat { background:white; border-radius:16px; padding:18px 20px 16px; min-height:112px; }
+    .stat-label { color:#657D84; font-size:13px; margin-bottom:10px; }
+    .stat-value { font-family:"JetBrains Mono",monospace; font-size:27px; font-weight:600; }
+    .stat:nth-child(1) { box-shadow:inset 0 -5px var(--green); }
+    .stat:nth-child(2) { box-shadow:inset 0 -5px var(--marigold); }
+    .stat:nth-child(3) { box-shadow:inset 0 -5px var(--coral); }
+    .stat:nth-child(4) { box-shadow:inset 0 -5px var(--blue); }
+    .stat-meta { margin-top:7px; font-size:12px; color:#55717A; }
+    .grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(300px,.75fr); gap:14px; }
+    .panel { background:white; border-radius:18px; padding:20px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:start; }
+    .panel h2 { font-size:17px; margin:0 0 4px; }
+    .panel-sub { color:#657D84; font-size:12px; }
+    .legend { display:flex; gap:12px; font-size:11px; color:#55717A; }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+    .chart { height:210px; margin-top:10px; }
+    .chart svg { width:100%; height:100%; }
+    .right-stack { display:grid; gap:14px; }
+    .pipeline { height:142px; display:flex; align-items:end; gap:8px; padding:10px 0 0; }
+    .stage { flex:1; display:flex; flex-direction:column; align-items:center; gap:7px; font-size:11px; color:#55717A; }
+    .bar { width:100%; border-radius:8px 8px 3px 3px; }
+    .stage:nth-child(1) .bar { background:var(--green); }
+    .stage:nth-child(2) .bar { background:var(--marigold); }
+    .stage:nth-child(3) .bar { background:var(--coral); }
+    .stage:nth-child(4) .bar { background:var(--blue); }
+    .stage:nth-child(5) .bar { background:var(--raspberry); }
+    .follow-list { margin-top:12px; }
+    .follow { display:grid; grid-template-columns:10px 1fr auto; gap:10px; align-items:center; padding:10px 0; border-top:1px solid #EDF1F2; font-size:13px; }
+    .follow:first-child { border-top:0; }
+    .follow .marker { width:8px; height:8px; border-radius:50%; background:var(--raspberry); }
+    .follow.upcoming .marker { background:var(--blue); }
+    .follow-date { font-family:"JetBrains Mono",monospace; font-size:11px; color:#657D84; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav>
+      <div class="brand"><span class="mark">A</span> Accountable</div>
+      <div class="nav-item active"><span class="nav-icon"></span>Dashboard</div>
+      <div class="nav-item"><span class="nav-icon"></span>Organizations</div>
+      <div class="nav-item"><span class="nav-icon"></span>Contacts</div>
+      <div class="nav-item"><span class="nav-icon"></span>Deals</div>
+      <div class="nav-item"><span class="nav-icon"></span>Pipeline</div>
+    </nav>
+    <main>
+      <header>
+        <h1>Sales command</h1>
+        <div class="header-actions"><span class="date">Tuesday, 20 Dec</span><button class="add">+ Add deal</button><span class="avatar">TM</span></div>
+      </header>
+      <section class="stats">
+        <div class="stat"><div class="stat-label">Revenue won</div><div class="stat-value">USD 186k</div><div class="stat-meta">+18% from last month</div></div>
+        <div class="stat"><div class="stat-label">Deals won</div><div class="stat-value">14</div><div class="stat-meta">3 closed this month</div></div>
+        <div class="stat"><div class="stat-label">Open pipeline</div><div class="stat-value">USD 412k</div><div class="stat-meta">11 active deals</div></div>
+        <div class="stat"><div class="stat-label">Weighted pipeline</div><div class="stat-value">USD 224k</div><div class="stat-meta">54% weighted</div></div>
+      </section>
+      <section class="grid">
+        <div class="panel">
+          <div class="panel-head"><div><h2>Revenue won</h2><div class="panel-sub">Monthly close value</div></div><div class="legend"><span><i class="dot" style="background:#06D6A0"></i>Actual</span><span><i class="dot" style="background:#CDD8DB"></i>Target</span></div></div>
+          <div class="chart">
+            <svg viewBox="0 0 600 210" role="img" aria-label="Monthly revenue won line chart">
+              <g stroke="#E6ECEE" stroke-width="1"><line x1="42" y1="25" x2="580" y2="25"/><line x1="42" y1="70" x2="580" y2="70"/><line x1="42" y1="115" x2="580" y2="115"/><line x1="42" y1="160" x2="580" y2="160"/></g>
+              <g fill="#80949A" font-size="10" font-family="JetBrains Mono"><text x="8" y="29">80k</text><text x="8" y="74">60k</text><text x="8" y="119">40k</text><text x="8" y="164">20k</text></g>
+              <polyline points="42,150 138,125 234,137 330,82 426,96 522,48 580,62" fill="none" stroke="#06A77F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M42 150 L138 125 L234 137 L330 82 L426 96 L522 48 L580 62 L580 177 L42 177 Z" fill="#06D6A0" opacity=".12"/>
+              <g fill="#073B4C"><circle cx="42" cy="150" r="4"/><circle cx="138" cy="125" r="4"/><circle cx="234" cy="137" r="4"/><circle cx="330" cy="82" r="4"/><circle cx="426" cy="96" r="4"/><circle cx="522" cy="48" r="5"/><circle cx="580" cy="62" r="4"/></g>
+              <g fill="#80949A" font-size="10"><text x="38" y="196">Jul</text><text x="132" y="196">Aug</text><text x="228" y="196">Sep</text><text x="324" y="196">Oct</text><text x="420" y="196">Nov</text><text x="516" y="196">Dec</text><text x="570" y="196">Jan</text></g>
+            </svg>
+          </div>
+        </div>
+        <div class="right-stack">
+          <div class="panel">
+            <div class="panel-head"><div><h2>Pipeline</h2><div class="panel-sub">Value at each stage</div></div><span class="follow-date">USD 412k</span></div>
+            <div class="pipeline">
+              <div class="stage"><div class="bar" style="height:50px"></div><span>New</span></div>
+              <div class="stage"><div class="bar" style="height:82px"></div><span>Qualified</span></div>
+              <div class="stage"><div class="bar" style="height:66px"></div><span>Proposal</span></div>
+              <div class="stage"><div class="bar" style="height:112px"></div><span>Negotiation</span></div>
+              <div class="stage"><div class="bar" style="height:38px"></div><span>Won</span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Follow-ups</h2><div class="panel-sub">3 need attention</div></div></div>
+            <div class="follow-list">
+              <div class="follow"><span class="marker"></span><span>Renewal call - Apex Labs</span><span class="follow-date">Today</span></div>
+              <div class="follow"><span class="marker"></span><span>Send proposal - Northwind</span><span class="follow-date">Dec 18</span></div>
+              <div class="follow upcoming"><span class="marker"></span><span>Check in - Lumen Works</span><span class="follow-date">Dec 21</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="./mockup-interactions.js"></script>
+</body>
+</html>
