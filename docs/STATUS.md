@@ -42,6 +42,8 @@
 
 - Added Playwright configuration and a landing-page smoke journey.
 - Use `npm test` for the complete backend, frontend and Playwright suite.
+- Verified `npm test`: 9 backend tests, 3 frontend tests and 1 end-to-end test pass. The command chains all suites with `&&`, so failures stop the run and propagate a non-zero exit code.
+- Expanded backend API coverage for activity relationship validation and CRUD, plus dashboard revenue, pipeline and follow-up aggregation. Activity updates now validate referenced records just like activity creation.
 
 ## Run and reset
 

@@ -112,6 +112,15 @@ def validate_relationship(org_id, contact_id):
                 raise HTTPException(status_code=422, detail="Contact must belong to the selected organization")
 
 
+def validate_activity_relationship(conn, contact_id, deal_id):
+    if (contact_id is None) == (deal_id is None):
+        raise HTTPException(422, "Activity must relate to exactly one contact or deal")
+    if contact_id is not None and conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None:
+        raise HTTPException(422, "Contact does not exist")
+    if deal_id is not None and conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first() is None:
+        raise HTTPException(422, "Deal does not exist")
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
@@ -488,16 +497,9 @@ def list_activities(contact_id: int = None, deal_id: int = None):
 
 @app.post("/api/activities", status_code=201)
 def create_activity(payload: ActivityIn):
-    if (payload.contact_id is None) == (payload.deal_id is None):
-        raise HTTPException(422, "Activity must relate to exactly one contact or deal")
     engine = get_engine()
     with engine.begin() as conn:
-        if payload.contact_id is not None:
-            if conn.execute(select(contacts.c.id).where(contacts.c.id == payload.contact_id)).first() is None:
-                raise HTTPException(422, "Contact does not exist")
-        if payload.deal_id is not None:
-            if conn.execute(select(deals.c.id).where(deals.c.id == payload.deal_id)).first() is None:
-                raise HTTPException(422, "Deal does not exist")
+        validate_activity_relationship(conn, payload.contact_id, payload.deal_id)
         result = conn.execute(activities.insert().values(**payload.model_dump()))
         row = conn.execute(select(activities).where(activities.c.id == result.inserted_primary_key[0])).first()
     data = serialize_row(row, ())
@@ -509,12 +511,11 @@ def create_activity(payload: ActivityIn):
 @app.put("/api/activities/{record_id}")
 @app.patch("/api/activities/{record_id}")
 def update_activity(record_id: int, payload: ActivityIn):
-    if (payload.contact_id is None) == (payload.deal_id is None):
-        raise HTTPException(422, "Activity must relate to exactly one contact or deal")
     engine = get_engine()
     with engine.begin() as conn:
         if conn.execute(select(activities.c.id).where(activities.c.id == record_id)).first() is None:
             raise HTTPException(404, "Activity not found")
+        validate_activity_relationship(conn, payload.contact_id, payload.deal_id)
         conn.execute(update(activities).where(activities.c.id == record_id).values(**payload.model_dump()))
         row = conn.execute(select(activities).where(activities.c.id == record_id)).first()
     data = serialize_row(row)
