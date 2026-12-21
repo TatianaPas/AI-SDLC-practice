@@ -1,11 +1,12 @@
 - Brand guidelines are available as the `brand` project skill for UI work.
-- The MVP intent is complete, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.
+- Documentation is organized so `docs/spec.md` describes the product baseline and each change has its intent and plan under `docs/changes/<branch name>/`.
+- The MVP intent was recorded as `docs/changes/mvp/intent.md`, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.
 - The MVP specification is complete in `docs/spec.md`, including requirements, data models, interactions, dashboard rules, visual design and acceptance tests.
 - Resolved MVP concerns: full offline operation, cascade deletion for linked records, local-timezone date handling, and required close dates for every deal.
 - Three dashboard mockups are available in `docs/mockups/`: the command-deck, sales-ledger and pipeline-focus concepts, each with a PNG screenshot beside its HTML. Their navigation buttons switch to organizations, contacts, deals and pipeline views, and their Add Deal actions open a deal form.
 - Mockup 2, Sales Ledger, is the selected dashboard design and is recorded in `docs/spec.md`.
-- A streamlined four-section implementation plan is recorded in `docs/plan.md`, with essential phases, focused tests and a concise traceability matrix.
-- The MVP specification's 54 requirement IDs are all mapped to implementation phases and proof in `docs/plan.md`.
+- A streamlined four-section implementation plan is recorded in `docs/changes/mvp/plan.md`, with essential phases, focused tests and a concise traceability matrix.
+- The MVP specification's 54 requirement IDs are all mapped to implementation phases and proof in `docs/changes/mvp/plan.md`.
 
 ## Phase 1: Local app and data foundation
 

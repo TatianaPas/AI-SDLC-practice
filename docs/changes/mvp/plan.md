@@ -1,6 +1,6 @@
 # Accountable MVP Build Plan
 
-Build the MVP described in [intent.md](./intent.md) and [spec.md](./spec.md), using the stack in [TECH_STACK.md](./TECH_STACK.md). Use the selected [Sales Ledger mockup](./mockups/02-sales-ledger.html) for the dashboard's visual direction.
+Build the MVP described in [intent.md](./intent.md) and [spec.md](../../spec.md), using the stack in [TECH_STACK.md](../../TECH_STACK.md). Use the selected [Sales Ledger mockup](../../mockups/02-sales-ledger.html) for the dashboard's visual direction.
 
 ## Files that change
 
@@ -15,7 +15,7 @@ Create the application and test files below. Update `docs/STATUS.md` after each 
 | Frontend tests | Vitest tests beside feature and utility code |
 | End-to-end | `playwright.config.ts` and `e2e/` tests using installed Chrome and a test-only database |
 | CI | `.github/workflows/ci.yml` for a small supported-OS command check; run the full suite on one runner |
-| Docs | `docs/plan.md` and `docs/STATUS.md`; leave `README.md`, course materials and mockups unchanged |
+| Docs | `docs/changes/mvp/plan.md` and `docs/STATUS.md`; leave `README.md`, course materials and mockups unchanged |
 
 Use maintained libraries for tables, charts and drag-and-drop. Avoid adding generic frameworks, optional orchestration scripts or abstractions before the implementation needs them.
 

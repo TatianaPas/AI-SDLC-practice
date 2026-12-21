@@ -1,8 +1,14 @@
-# Accountable MVP Specification
+# Accountable Product Specification
+
+This document describes the Accountable product as it exists today. It is the product baseline for implementation and review; it supersedes historical change documents for decisions about current behavior.
+
+## Problem
+
+A small business keeps track of customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies it deals with, who its contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
 
 ## Requirement IDs
 
-These IDs identify the normative MVP requirements in this document. `docs/plan.md` maps each ID to implementation work and proof.
+These IDs identify the normative requirements in this document. Historical change plans may explain how individual requirements were implemented, but this specification is the current authority for product behavior.
 
 ### Product and runtime
 
@@ -87,7 +93,7 @@ These IDs identify the normative MVP requirements in this document. `docs/plan.m
 
 ## Purpose
 
-Accountable is a local, single-user sales CRM. The MVP gives one salesperson one place to manage organizations, contacts, deals, activities, follow-ups and pipeline progress.
+Accountable is a local, single-user sales CRM. It gives one salesperson one place to manage organizations, contacts, deals, activities, follow-ups and pipeline progress. It runs on the salesperson's own computer and is designed to grow into a broader business management system later.
 
 The primary journey is:
 
@@ -412,4 +418,4 @@ API responses use JSON and consistent HTTP status codes. Validation errors ident
 
 ## Definition of done
 
-The app meets the intent and this specification, passes the unit and end-to-end tests, starts with one documented command, persists changes, resets with one command and has been used end to end in modern Chrome.
+The app meets this specification, passes the unit and end-to-end tests, starts with one documented command, persists changes, resets with one command and has been used end to end in modern Chrome.
