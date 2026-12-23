@@ -46,3 +46,58 @@ export type Activity = {
   done: boolean;
   kind?: "activity";
 };
+
+export type DeletePreview = {
+  name: string;
+  counts: Record<string, number>;
+};
+
+export type TimelineItem =
+  | (Activity & {
+      kind: "activity";
+      changed_at?: string;
+      text?: undefined;
+    })
+  | {
+      kind: "stage";
+      id?: number;
+      changed_at: string;
+      text: string;
+      description?: undefined;
+      type?: undefined;
+      follow_up_date?: undefined;
+      done?: undefined;
+      happened_at?: undefined;
+    };
+
+export type ContactDetail = Contact & {
+  deals?: Deal[];
+  timeline?: TimelineItem[];
+};
+
+export type DealDetail = Deal & {
+  organization?: Organization;
+  contact?: Contact;
+  timeline?: TimelineItem[];
+};
+
+export type DashboardData = {
+  current_month: string;
+  monthly_revenue: number[];
+  monthly_won_counts: number[];
+  months: string[];
+  won_revenue: number;
+  won_deals: number;
+  open_pipeline_value: number;
+  weighted_pipeline_value: number;
+  late_deals: number;
+  funnel: Record<Deal["stage"], number>;
+  followups: Activity[];
+};
+
+export type PipelineColumn = {
+  stage: Deal["stage"];
+  open_value: number;
+  weighted_value: number;
+  cards: Deal[];
+};

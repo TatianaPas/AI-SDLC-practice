@@ -77,6 +77,13 @@
 - Rejected contact organization moves that would conflict with linked deal organizations.
 - Normalized offset-aware activity timestamps to UTC before SQLite persistence and added completed seeded activity coverage.
 
+## Harness checks
+
+- Added `npm run check` for full formatting, linting, complexity, type, secret, unit and end-to-end validation.
+- Added `npm run check:quick` for the same validation without Playwright.
+- Added `npm run format` for frontend and backend formatting.
+- Backend and frontend unit suites enforce at least 80% coverage.
+
 ## Run and reset
 
 - Install: `npm install`, `uv sync --group dev`

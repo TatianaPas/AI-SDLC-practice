@@ -15,5 +15,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 ## Testing
 
+- Run `npm run check` before merging; it runs formatting, linting, complexity, types, secret scanning and the complete unit and end-to-end test suites.
+- Run `npm run check:quick` for the same checks without Playwright end-to-end tests.
+- Run `npm run format` to apply repository formatting.
 - Run `npm test` for the complete test suite: backend unit tests, frontend unit tests, and Playwright end-to-end tests.
 - The suites run sequentially; `npm test` exits as soon as any suite fails and returns a failing exit code.

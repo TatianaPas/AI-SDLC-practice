@@ -12,4 +12,13 @@ dependencies = [
 dev = [
   "pytest>=8.3",
   "httpx>=0.28",
+  "ruff>=0.17.8",
+  "ty>=1.5.0",
+  "pytest-cov>=7.1.0",
 ]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15

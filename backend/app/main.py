@@ -1,21 +1,39 @@
+import re
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select, delete, update, insert
 from urllib.parse import urlsplit
-import re
 
-from .database import get_engine, organizations, contacts, deals, activities, stage_history
-from .rules import STAGES, DEFAULT_PROBABILITIES, CONTACT_STATUSES, ACTIVITY_TYPES, today as fixed_today
-from .seed import seed_database, reset_database
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import delete, select, update
 
-app = FastAPI(title="Accountable")
+from .database import (
+    activities,
+    contacts,
+    deals,
+    get_engine,
+    organizations,
+    stage_history,
+)
+from .rules import (
+    ACTIVITY_TYPES,
+    CONTACT_STATUSES,
+    DEFAULT_PROBABILITIES,
+    STAGES,
+)
+from .rules import today as fixed_today
+from .seed import reset_database, seed_database
 
 
-@app.on_event("startup")
-def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     seed_database()
+    yield
+
+
+app = FastAPI(title="Accountable", lifespan=lifespan)
 
 
 class OrganizationIn(BaseModel):
@@ -117,7 +135,11 @@ def serialize_row(row, date_fields=()):
         return data
     for field in date_fields:
         if data.get(field) is not None:
-            data[field] = data[field].isoformat() if hasattr(data[field], "isoformat") else str(data[field])
+            data[field] = (
+                data[field].isoformat()
+                if hasattr(data[field], "isoformat")
+                else str(data[field])
+            )
     return data
 
 
@@ -130,22 +152,43 @@ def instant_iso(value):
 def validate_relationship(org_id, contact_id):
     engine = get_engine()
     with engine.connect() as conn:
-        if org_id is not None and conn.execute(select(organizations.c.id).where(organizations.c.id == org_id)).first() is None:
+        if (
+            org_id is not None
+            and conn.execute(
+                select(organizations.c.id).where(organizations.c.id == org_id)
+            ).first()
+            is None
+        ):
             raise HTTPException(status_code=422, detail="Organization does not exist")
         if contact_id is not None:
-            contact = conn.execute(select(contacts).where(contacts.c.id == contact_id)).first()
+            contact = conn.execute(
+                select(contacts).where(contacts.c.id == contact_id)
+            ).first()
             if contact is None:
                 raise HTTPException(status_code=422, detail="Contact does not exist")
             if org_id is not None and contact.organization_id != org_id:
-                raise HTTPException(status_code=422, detail="Contact must belong to the selected organization")
+                raise HTTPException(
+                    status_code=422,
+                    detail="Contact must belong to the selected organization",
+                )
 
 
 def validate_activity_relationship(conn, contact_id, deal_id):
     if (contact_id is None) == (deal_id is None):
         raise HTTPException(422, "Activity must relate to exactly one contact or deal")
-    if contact_id is not None and conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None:
+    if (
+        contact_id is not None
+        and conn.execute(
+            select(contacts.c.id).where(contacts.c.id == contact_id)
+        ).first()
+        is None
+    ):
         raise HTTPException(422, "Contact does not exist")
-    if deal_id is not None and conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first() is None:
+    if (
+        deal_id is not None
+        and conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first()
+        is None
+    ):
         raise HTTPException(422, "Deal does not exist")
 
 
@@ -170,12 +213,28 @@ def list_organizations(search: str = ""):
 def get_organization(record_id: int):
     engine = get_engine()
     with engine.connect() as conn:
-        row = conn.execute(select(organizations).where(organizations.c.id == record_id)).first()
+        row = conn.execute(
+            select(organizations).where(organizations.c.id == record_id)
+        ).first()
         if row is None:
             raise HTTPException(404, "Organization not found")
         data = serialize_row(row)
-        data["contacts"] = [dict(r) for r in conn.execute(select(contacts).where(contacts.c.organization_id == record_id).order_by(contacts.c.name)).mappings()]
-        data["deals"] = [dict(r) for r in conn.execute(select(deals).where(deals.c.organization_id == record_id).order_by(deals.c.name)).mappings()]
+        data["contacts"] = [
+            dict(r)
+            for r in conn.execute(
+                select(contacts)
+                .where(contacts.c.organization_id == record_id)
+                .order_by(contacts.c.name)
+            ).mappings()
+        ]
+        data["deals"] = [
+            dict(r)
+            for r in conn.execute(
+                select(deals)
+                .where(deals.c.organization_id == record_id)
+                .order_by(deals.c.name)
+            ).mappings()
+        ]
         for deal in data["deals"]:
             for field in ("expected_close_date", "actual_close_date"):
                 if deal.get(field) is not None:
@@ -188,7 +247,11 @@ def create_organization(payload: OrganizationIn):
     engine = get_engine()
     with engine.begin() as conn:
         result = conn.execute(organizations.insert().values(**payload.model_dump()))
-        row = conn.execute(select(organizations).where(organizations.c.id == result.inserted_primary_key[0])).first()
+        row = conn.execute(
+            select(organizations).where(
+                organizations.c.id == result.inserted_primary_key[0]
+            )
+        ).first()
     return serialize_row(row)
 
 
@@ -197,10 +260,21 @@ def create_organization(payload: OrganizationIn):
 def update_organization(record_id: int, payload: OrganizationIn):
     engine = get_engine()
     with engine.begin() as conn:
-        if conn.execute(select(organizations.c.id).where(organizations.c.id == record_id)).first() is None:
+        if (
+            conn.execute(
+                select(organizations.c.id).where(organizations.c.id == record_id)
+            ).first()
+            is None
+        ):
             raise HTTPException(404, "Organization not found")
-        conn.execute(update(organizations).where(organizations.c.id == record_id).values(**payload.model_dump()))
-        row = conn.execute(select(organizations).where(organizations.c.id == record_id)).first()
+        conn.execute(
+            update(organizations)
+            .where(organizations.c.id == record_id)
+            .values(**payload.model_dump())
+        )
+        row = conn.execute(
+            select(organizations).where(organizations.c.id == record_id)
+        ).first()
     return serialize_row(row)
 
 
@@ -210,34 +284,84 @@ def delete_preview(table, record_id):
     names = []
     with engine.connect() as conn:
         if table is organizations:
-            row = conn.execute(select(organizations).where(organizations.c.id == record_id)).first()
+            row = conn.execute(
+                select(organizations).where(organizations.c.id == record_id)
+            ).first()
             if row is None:
                 raise HTTPException(404, "Organization not found")
             names.append(row.name)
-            contact_ids = [r[0] for r in conn.execute(select(contacts.c.id).where(contacts.c.organization_id == record_id))]
-            deal_ids = [r[0] for r in conn.execute(select(deals.c.id).where(deals.c.organization_id == record_id))]
+            contact_ids = [
+                r[0]
+                for r in conn.execute(
+                    select(contacts.c.id).where(contacts.c.organization_id == record_id)
+                )
+            ]
+            deal_ids = [
+                r[0]
+                for r in conn.execute(
+                    select(deals.c.id).where(deals.c.organization_id == record_id)
+                )
+            ]
             counts["contacts"] = len(contact_ids)
             counts["deals"] = len(deal_ids)
             activity_count = 0
             if contact_ids:
-                activity_count += sum(1 for _ in conn.execute(select(activities.c.id).where(activities.c.contact_id.in_(contact_ids))))
+                activity_count += sum(
+                    1
+                    for _ in conn.execute(
+                        select(activities.c.id).where(
+                            activities.c.contact_id.in_(contact_ids)
+                        )
+                    )
+                )
             if deal_ids:
-                activity_count += sum(1 for _ in conn.execute(select(activities.c.id).where(activities.c.deal_id.in_(deal_ids))))
+                activity_count += sum(
+                    1
+                    for _ in conn.execute(
+                        select(activities.c.id).where(
+                            activities.c.deal_id.in_(deal_ids)
+                        )
+                    )
+                )
             counts["activities"] = activity_count
         elif table is contacts:
-            row = conn.execute(select(contacts).where(contacts.c.id == record_id)).first()
+            row = conn.execute(
+                select(contacts).where(contacts.c.id == record_id)
+            ).first()
             if row is None:
                 raise HTTPException(404, "Contact not found")
             names.append(row.name)
-            deal_ids = [r[0] for r in conn.execute(select(deals.c.id).where(deals.c.contact_id == record_id))]
+            deal_ids = [
+                r[0]
+                for r in conn.execute(
+                    select(deals.c.id).where(deals.c.contact_id == record_id)
+                )
+            ]
             counts["deals"] = len(deal_ids)
-            counts["activities"] = sum(1 for _ in conn.execute(select(activities.c.id).where((activities.c.contact_id == record_id) | (activities.c.deal_id.in_(deal_ids) if deal_ids else activities.c.deal_id == -1))))
+            counts["activities"] = sum(
+                1
+                for _ in conn.execute(
+                    select(activities.c.id).where(
+                        (activities.c.contact_id == record_id)
+                        | (
+                            activities.c.deal_id.in_(deal_ids)
+                            if deal_ids
+                            else activities.c.deal_id == -1
+                        )
+                    )
+                )
+            )
         else:
             row = conn.execute(select(deals).where(deals.c.id == record_id)).first()
             if row is None:
                 raise HTTPException(404, "Deal not found")
             names.append(row.name)
-            counts["activities"] = sum(1 for _ in conn.execute(select(activities.c.id).where(activities.c.deal_id == record_id)))
+            counts["activities"] = sum(
+                1
+                for _ in conn.execute(
+                    select(activities.c.id).where(activities.c.deal_id == record_id)
+                )
+            )
     return {"name": names[0], "counts": counts}
 
 
@@ -250,16 +374,35 @@ def organization_delete_preview(record_id: int):
 def delete_organization(record_id: int):
     engine = get_engine()
     with engine.begin() as conn:
-        if conn.execute(select(organizations.c.id).where(organizations.c.id == record_id)).first() is None:
+        if (
+            conn.execute(
+                select(organizations.c.id).where(organizations.c.id == record_id)
+            ).first()
+            is None
+        ):
             raise HTTPException(404, "Organization not found")
-        deal_ids = [r[0] for r in conn.execute(select(deals.c.id).where(deals.c.organization_id == record_id))]
-        contact_ids = [r[0] for r in conn.execute(select(contacts.c.id).where(contacts.c.organization_id == record_id))]
+        deal_ids = [
+            r[0]
+            for r in conn.execute(
+                select(deals.c.id).where(deals.c.organization_id == record_id)
+            )
+        ]
+        contact_ids = [
+            r[0]
+            for r in conn.execute(
+                select(contacts.c.id).where(contacts.c.organization_id == record_id)
+            )
+        ]
         if deal_ids:
             conn.execute(delete(activities).where(activities.c.deal_id.in_(deal_ids)))
-            conn.execute(delete(stage_history).where(stage_history.c.deal_id.in_(deal_ids)))
+            conn.execute(
+                delete(stage_history).where(stage_history.c.deal_id.in_(deal_ids))
+            )
             conn.execute(delete(deals).where(deals.c.id.in_(deal_ids)))
         if contact_ids:
-            conn.execute(delete(activities).where(activities.c.contact_id.in_(contact_ids)))
+            conn.execute(
+                delete(activities).where(activities.c.contact_id.in_(contact_ids))
+            )
             conn.execute(delete(contacts).where(contacts.c.id.in_(contact_ids)))
         conn.execute(delete(organizations).where(organizations.c.id == record_id))
     return {"deleted": True}
@@ -279,7 +422,11 @@ def list_contacts(status: str = "", search: str = ""):
         for row in rows:
             data = dict(row)
             if data["organization_id"]:
-                org = conn.execute(select(organizations.c.name).where(organizations.c.id == data["organization_id"])).first()
+                org = conn.execute(
+                    select(organizations.c.name).where(
+                        organizations.c.id == data["organization_id"]
+                    )
+                ).first()
                 data["organization_name"] = org[0] if org else None
             result.append(data)
     return result
@@ -294,10 +441,16 @@ def get_contact(record_id: int):
             raise HTTPException(404, "Contact not found")
         data = serialize_row(row)
         if data["organization_id"]:
-            org = conn.execute(select(organizations).where(organizations.c.id == data["organization_id"])).first()
+            org = conn.execute(
+                select(organizations).where(
+                    organizations.c.id == data["organization_id"]
+                )
+            ).first()
             data["organization"] = serialize_row(org)
         data["deals"] = []
-        deal_rows = conn.execute(select(deals).where(deals.c.contact_id == record_id).order_by(deals.c.name)).mappings()
+        deal_rows = conn.execute(
+            select(deals).where(deals.c.contact_id == record_id).order_by(deals.c.name)
+        ).mappings()
         for deal_row in deal_rows:
             deal = dict(deal_row)
             if deal["expected_close_date"]:
@@ -311,19 +464,38 @@ def get_contact(record_id: int):
 
 def timeline_for_contact(conn, contact_id):
     result = []
-    for row in conn.execute(select(activities).where(activities.c.contact_id == contact_id).order_by(activities.c.happened_at.desc())).mappings():
+    for row in conn.execute(
+        select(activities)
+        .where(activities.c.contact_id == contact_id)
+        .order_by(activities.c.happened_at.desc())
+    ).mappings():
         data = dict(row)
         data["kind"] = "activity"
         data["happened_at"] = instant_iso(data["happened_at"])
-        data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+        data["follow_up_date"] = (
+            data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+        )
         result.append(data)
-    deal_ids = [row[0] for row in conn.execute(select(deals.c.id).where(deals.c.contact_id == contact_id))]
+    deal_ids = [
+        row[0]
+        for row in conn.execute(
+            select(deals.c.id).where(deals.c.contact_id == contact_id)
+        )
+    ]
     if deal_ids:
-        for row in conn.execute(select(stage_history).where(stage_history.c.deal_id.in_(deal_ids)).order_by(stage_history.c.changed_at.desc())).mappings():
+        for row in conn.execute(
+            select(stage_history)
+            .where(stage_history.c.deal_id.in_(deal_ids))
+            .order_by(stage_history.c.changed_at.desc())
+        ).mappings():
             data = dict(row)
             data["kind"] = "stage"
             data["happened_at"] = instant_iso(data["changed_at"])
-            data["text"] = f"Moved from {data['from_stage']} to {data['to_stage']}" if data["from_stage"] else f"Created at {data['to_stage']}"
+            data["text"] = (
+                f"Moved from {data['from_stage']} to {data['to_stage']}"
+                if data["from_stage"]
+                else f"Created at {data['to_stage']}"
+            )
             result.append(data)
     result.sort(key=lambda item: item["happened_at"], reverse=True)
     return result
@@ -336,7 +508,9 @@ def create_contact(payload: ContactIn):
     engine = get_engine()
     with engine.begin() as conn:
         result = conn.execute(contacts.insert().values(**payload.model_dump()))
-        row = conn.execute(select(contacts).where(contacts.c.id == result.inserted_primary_key[0])).first()
+        row = conn.execute(
+            select(contacts).where(contacts.c.id == result.inserted_primary_key[0])
+        ).first()
     return serialize_row(row)
 
 
@@ -351,13 +525,28 @@ def update_contact(record_id: int, payload: ContactIn):
         if old is None:
             raise HTTPException(404, "Contact not found")
         if payload.organization_id != old.organization_id:
-            linked_deals = conn.execute(select(deals.c.organization_id).where(deals.c.contact_id == record_id)).scalars().all()
-            if any(deal_org_id != payload.organization_id for deal_org_id in linked_deals):
+            linked_deals = (
+                conn.execute(
+                    select(deals.c.organization_id).where(
+                        deals.c.contact_id == record_id
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if any(
+                deal_org_id != payload.organization_id for deal_org_id in linked_deals
+            ):
                 raise HTTPException(
                     422,
-                    "Contact cannot move organizations while linked deals belong to another organization",
+                    "Contact cannot move organizations while linked deals belong "
+                    "to another organization",
                 )
-        conn.execute(update(contacts).where(contacts.c.id == record_id).values(**payload.model_dump()))
+        conn.execute(
+            update(contacts)
+            .where(contacts.c.id == record_id)
+            .values(**payload.model_dump())
+        )
         row = conn.execute(select(contacts).where(contacts.c.id == record_id)).first()
     return serialize_row(row)
 
@@ -371,12 +560,24 @@ def contact_delete_preview(record_id: int):
 def delete_contact(record_id: int):
     engine = get_engine()
     with engine.begin() as conn:
-        if conn.execute(select(contacts.c.id).where(contacts.c.id == record_id)).first() is None:
+        if (
+            conn.execute(
+                select(contacts.c.id).where(contacts.c.id == record_id)
+            ).first()
+            is None
+        ):
             raise HTTPException(404, "Contact not found")
-        deal_ids = [r[0] for r in conn.execute(select(deals.c.id).where(deals.c.contact_id == record_id))]
+        deal_ids = [
+            r[0]
+            for r in conn.execute(
+                select(deals.c.id).where(deals.c.contact_id == record_id)
+            )
+        ]
         if deal_ids:
             conn.execute(delete(activities).where(activities.c.deal_id.in_(deal_ids)))
-            conn.execute(delete(stage_history).where(stage_history.c.deal_id.in_(deal_ids)))
+            conn.execute(
+                delete(stage_history).where(stage_history.c.deal_id.in_(deal_ids))
+            )
             conn.execute(delete(deals).where(deals.c.id.in_(deal_ids)))
         conn.execute(delete(activities).where(activities.c.contact_id == record_id))
         conn.execute(delete(contacts).where(contacts.c.id == record_id))
@@ -384,9 +585,19 @@ def delete_contact(record_id: int):
 
 
 def normalize_stage_positions(conn, stage):
-    rows = conn.execute(select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)).scalars().all()
+    rows = (
+        conn.execute(
+            select(deals.c.id)
+            .where(deals.c.stage == stage)
+            .order_by(deals.c.position, deals.c.id)
+        )
+        .scalars()
+        .all()
+    )
     for position, deal_id in enumerate(rows):
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(position=position))
+        conn.execute(
+            update(deals).where(deals.c.id == deal_id).values(position=position)
+        )
 
 
 @app.get("/api/deals")
@@ -412,9 +623,20 @@ def list_deals(search: str = "", sort: str = "name", stage: str = ""):
         for row in rows:
             data = dict(row)
             data["expected_close_date"] = data["expected_close_date"].isoformat()
-            data["actual_close_date"] = data["actual_close_date"].isoformat() if data["actual_close_date"] else None
-            data["late"] = data["stage"] not in ("Won", "Lost") and data["expected_close_date"] < today.isoformat()
-            org = conn.execute(select(organizations.c.name).where(organizations.c.id == data["organization_id"])).first()
+            data["actual_close_date"] = (
+                data["actual_close_date"].isoformat()
+                if data["actual_close_date"]
+                else None
+            )
+            data["late"] = (
+                data["stage"] not in ("Won", "Lost")
+                and data["expected_close_date"] < today.isoformat()
+            )
+            org = conn.execute(
+                select(organizations.c.name).where(
+                    organizations.c.id == data["organization_id"]
+                )
+            ).first()
             data["organization_name"] = org[0] if org else None
             result.append(data)
     return result
@@ -428,11 +650,18 @@ def get_deal(record_id: int):
         if row is None:
             raise HTTPException(404, "Deal not found")
         data = serialize_row(row, ("expected_close_date", "actual_close_date"))
-        data["late"] = data["stage"] not in ("Won", "Lost") and row.expected_close_date < fixed_today()
-        org = conn.execute(select(organizations).where(organizations.c.id == data["organization_id"])).first()
+        data["late"] = (
+            data["stage"] not in ("Won", "Lost")
+            and row.expected_close_date < fixed_today()
+        )
+        org = conn.execute(
+            select(organizations).where(organizations.c.id == data["organization_id"])
+        ).first()
         data["organization"] = serialize_row(org)
         if data["contact_id"]:
-            contact = conn.execute(select(contacts).where(contacts.c.id == data["contact_id"])).first()
+            contact = conn.execute(
+                select(contacts).where(contacts.c.id == data["contact_id"])
+            ).first()
             data["contact"] = serialize_row(contact)
         data["timeline"] = timeline_for_deal(conn, record_id)
     return data
@@ -440,18 +669,32 @@ def get_deal(record_id: int):
 
 def timeline_for_deal(conn, deal_id):
     result = []
-    activity_rows = conn.execute(select(activities).where(activities.c.deal_id == deal_id).order_by(activities.c.happened_at.desc())).mappings()
+    activity_rows = conn.execute(
+        select(activities)
+        .where(activities.c.deal_id == deal_id)
+        .order_by(activities.c.happened_at.desc())
+    ).mappings()
     for row in activity_rows:
         data = dict(row)
         data["kind"] = "activity"
         data["happened_at"] = instant_iso(data["happened_at"])
-        data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+        data["follow_up_date"] = (
+            data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+        )
         result.append(data)
-    for row in conn.execute(select(stage_history).where(stage_history.c.deal_id == deal_id).order_by(stage_history.c.changed_at.desc())).mappings():
+    for row in conn.execute(
+        select(stage_history)
+        .where(stage_history.c.deal_id == deal_id)
+        .order_by(stage_history.c.changed_at.desc())
+    ).mappings():
         data = dict(row)
         data["kind"] = "stage"
         data["happened_at"] = instant_iso(data["changed_at"])
-        data["text"] = f"Moved from {data['from_stage']} to {data['to_stage']}" if data["from_stage"] else f"Created at {data['to_stage']}"
+        data["text"] = (
+            f"Moved from {data['from_stage']} to {data['to_stage']}"
+            if data["from_stage"]
+            else f"Created at {data['to_stage']}"
+        )
         result.append(data)
     result.sort(key=lambda item: item["happened_at"], reverse=True)
     return result
@@ -462,7 +705,9 @@ def create_deal(payload: DealIn):
     validate_relationship(payload.organization_id, payload.contact_id)
     engine = get_engine()
     with engine.begin() as conn:
-        stage_rows = conn.execute(select(deals.c.id).where(deals.c.stage == payload.stage)).all()
+        stage_rows = conn.execute(
+            select(deals.c.id).where(deals.c.stage == payload.stage)
+        ).all()
         position = payload.position if payload.position is not None else len(stage_rows)
         values = payload.model_dump()
         values.pop("position", None)
@@ -488,12 +733,14 @@ def update_deal(record_id: int, payload: DealIn):
         if stage_changed:
             values["probability"] = DEFAULT_PROBABILITIES[payload.stage]
             old_stage = old.stage
-            conn.execute(stage_history.insert().values(
-                deal_id=record_id,
-                from_stage=old_stage,
-                to_stage=payload.stage,
-                changed_at=datetime.now(timezone.utc),
-            ))
+            conn.execute(
+                stage_history.insert().values(
+                    deal_id=record_id,
+                    from_stage=old_stage,
+                    to_stage=payload.stage,
+                    changed_at=datetime.now(timezone.utc),
+                )
+            )
         conn.execute(update(deals).where(deals.c.id == record_id).values(**values))
         if stage_changed:
             normalize_stage_positions(conn, old.stage)
@@ -522,7 +769,7 @@ def delete_deal(record_id: int):
 
 
 @app.get("/api/activities")
-def list_activities(contact_id: int = None, deal_id: int = None):
+def list_activities(contact_id: int | None = None, deal_id: int | None = None):
     engine = get_engine()
     with engine.connect() as conn:
         query = select(activities)
@@ -535,7 +782,9 @@ def list_activities(contact_id: int = None, deal_id: int = None):
         for row in rows:
             data = dict(row)
             data["happened_at"] = instant_iso(data["happened_at"])
-            data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+            data["follow_up_date"] = (
+                data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+            )
             result.append(data)
     return result
 
@@ -546,12 +795,18 @@ def create_activity(payload: ActivityIn):
     with engine.begin() as conn:
         validate_activity_relationship(conn, payload.contact_id, payload.deal_id)
         values = payload.model_dump()
-        values["happened_at"] = values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
+        values["happened_at"] = (
+            values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
+        )
         result = conn.execute(activities.insert().values(**values))
-        row = conn.execute(select(activities).where(activities.c.id == result.inserted_primary_key[0])).first()
+        row = conn.execute(
+            select(activities).where(activities.c.id == result.inserted_primary_key[0])
+        ).first()
     data = serialize_row(row, ())
     data["happened_at"] = instant_iso(row.happened_at)
-    data["follow_up_date"] = row.follow_up_date.isoformat() if row.follow_up_date else None
+    data["follow_up_date"] = (
+        row.follow_up_date.isoformat() if row.follow_up_date else None
+    )
     return data
 
 
@@ -560,16 +815,29 @@ def create_activity(payload: ActivityIn):
 def update_activity(record_id: int, payload: ActivityIn):
     engine = get_engine()
     with engine.begin() as conn:
-        if conn.execute(select(activities.c.id).where(activities.c.id == record_id)).first() is None:
+        if (
+            conn.execute(
+                select(activities.c.id).where(activities.c.id == record_id)
+            ).first()
+            is None
+        ):
             raise HTTPException(404, "Activity not found")
         validate_activity_relationship(conn, payload.contact_id, payload.deal_id)
         values = payload.model_dump()
-        values["happened_at"] = values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
-        conn.execute(update(activities).where(activities.c.id == record_id).values(**values))
-        row = conn.execute(select(activities).where(activities.c.id == record_id)).first()
+        values["happened_at"] = (
+            values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
+        )
+        conn.execute(
+            update(activities).where(activities.c.id == record_id).values(**values)
+        )
+        row = conn.execute(
+            select(activities).where(activities.c.id == record_id)
+        ).first()
     data = serialize_row(row)
     data["happened_at"] = instant_iso(row.happened_at)
-    data["follow_up_date"] = row.follow_up_date.isoformat() if row.follow_up_date else None
+    data["follow_up_date"] = (
+        row.follow_up_date.isoformat() if row.follow_up_date else None
+    )
     return data
 
 
@@ -577,7 +845,12 @@ def update_activity(record_id: int, payload: ActivityIn):
 def delete_activity(record_id: int):
     engine = get_engine()
     with engine.begin() as conn:
-        if conn.execute(select(activities.c.id).where(activities.c.id == record_id)).first() is None:
+        if (
+            conn.execute(
+                select(activities.c.id).where(activities.c.id == record_id)
+            ).first()
+            is None
+        ):
             raise HTTPException(404, "Activity not found")
         conn.execute(delete(activities).where(activities.c.id == record_id))
     return {"deleted": True}
@@ -595,27 +868,44 @@ def get_pipeline():
     with engine.connect() as conn:
         result = []
         for stage in STAGES:
-            rows = conn.execute(select(deals).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)).mappings()
+            rows = conn.execute(
+                select(deals)
+                .where(deals.c.stage == stage)
+                .order_by(deals.c.position, deals.c.id)
+            ).mappings()
             cards = []
             open_value = 0
             weighted = 0
             for row in rows:
                 data = dict(row)
                 data["expected_close_date"] = data["expected_close_date"].isoformat()
-                data["actual_close_date"] = data["actual_close_date"].isoformat() if data["actual_close_date"] else None
-                data["late"] = stage not in ("Won", "Lost") and data["expected_close_date"] < today.isoformat()
-                org = conn.execute(select(organizations.c.name).where(organizations.c.id == data["organization_id"])).first()
+                data["actual_close_date"] = (
+                    data["actual_close_date"].isoformat()
+                    if data["actual_close_date"]
+                    else None
+                )
+                data["late"] = (
+                    stage not in ("Won", "Lost")
+                    and data["expected_close_date"] < today.isoformat()
+                )
+                org = conn.execute(
+                    select(organizations.c.name).where(
+                        organizations.c.id == data["organization_id"]
+                    )
+                ).first()
                 data["organization_name"] = org[0] if org else None
                 cards.append(data)
                 if stage not in ("Won", "Lost"):
                     open_value += data["value"]
                     weighted += round(data["value"] * data["probability"] / 100)
-            result.append({
-                "stage": stage,
-                "cards": cards,
-                "open_value": open_value,
-                "weighted_value": weighted,
-            })
+            result.append(
+                {
+                    "stage": stage,
+                    "cards": cards,
+                    "open_value": open_value,
+                    "weighted_value": weighted,
+                }
+            )
     return result
 
 
@@ -632,30 +922,48 @@ def move_pipeline_card(record_id: int, payload: PipelineMove):
         old_stage = old.stage
         stage_changed = old_stage != payload.stage
         if stage_changed:
-            conn.execute(update(deals).where(deals.c.id == record_id).values(
-                stage=payload.stage,
-                probability=DEFAULT_PROBABILITIES[payload.stage],
-                position=payload.position,
-            ))
-            conn.execute(stage_history.insert().values(
-                deal_id=record_id,
-                from_stage=old_stage,
-                to_stage=payload.stage,
-                changed_at=datetime.now(timezone.utc),
-            ))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == record_id)
+                .values(
+                    stage=payload.stage,
+                    probability=DEFAULT_PROBABILITIES[payload.stage],
+                    position=payload.position,
+                )
+            )
+            conn.execute(
+                stage_history.insert().values(
+                    deal_id=record_id,
+                    from_stage=old_stage,
+                    to_stage=payload.stage,
+                    changed_at=datetime.now(timezone.utc),
+                )
+            )
         else:
-            conn.execute(update(deals).where(deals.c.id == record_id).values(position=payload.position))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == record_id)
+                .values(position=payload.position)
+            )
         normalize_stage_positions(conn, old_stage)
         normalize_stage_positions(conn, payload.stage)
         # Insert the exact requested drop position after normalization.
-        target_rows = conn.execute(
-            select(deals.c.id).where(deals.c.stage == payload.stage).order_by(deals.c.position, deals.c.id)
-        ).scalars().all()
+        target_rows = (
+            conn.execute(
+                select(deals.c.id)
+                .where(deals.c.stage == payload.stage)
+                .order_by(deals.c.position, deals.c.id)
+            )
+            .scalars()
+            .all()
+        )
         target_rows = [deal_id for deal_id in target_rows if deal_id != record_id]
         target_position = max(0, min(payload.position, len(target_rows)))
         target_rows.insert(target_position, record_id)
         for position, deal_id in enumerate(target_rows):
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(position=position))
+            conn.execute(
+                update(deals).where(deals.c.id == deal_id).values(position=position)
+            )
     return {"updated": True}
 
 
@@ -712,26 +1020,39 @@ def get_dashboard():
             if stage == "Won":
                 close_date = data["actual_close_date"] or data["expected_close_date"]
                 for index, bucket in enumerate(buckets):
-                    if close_date.year == bucket.year and close_date.month == bucket.month:
+                    if (
+                        close_date.year == bucket.year
+                        and close_date.month == bucket.month
+                    ):
                         revenue[index] += data["value"]
                         won_counts[index] += 1
 
-        activity_rows = conn.execute(select(activities).order_by(activities.c.happened_at.desc())).mappings()
+        activity_rows = conn.execute(
+            select(activities).order_by(activities.c.happened_at.desc())
+        ).mappings()
         for row in activity_rows:
             data = dict(row)
             data["kind"] = "activity"
             data["happened_at"] = instant_iso(data["happened_at"])
-            data["follow_up_date"] = data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+            data["follow_up_date"] = (
+                data["follow_up_date"].isoformat() if data["follow_up_date"] else None
+            )
             recent.append(data)
             if data["follow_up_date"] and not data["done"]:
                 followups.append(data)
 
-        history_rows = conn.execute(select(stage_history).order_by(stage_history.c.changed_at.desc())).mappings()
+        history_rows = conn.execute(
+            select(stage_history).order_by(stage_history.c.changed_at.desc())
+        ).mappings()
         for row in history_rows:
             data = dict(row)
             data["kind"] = "stage"
             data["happened_at"] = instant_iso(data["changed_at"])
-            data["text"] = f"Moved from {data['from_stage']} to {data['to_stage']}" if data["from_stage"] else f"Created at {data['to_stage']}"
+            data["text"] = (
+                f"Moved from {data['from_stage']} to {data['to_stage']}"
+                if data["from_stage"]
+                else f"Created at {data['to_stage']}"
+            )
             recent.append(data)
         recent.sort(key=lambda item: item["happened_at"], reverse=True)
 
@@ -757,8 +1078,12 @@ def get_dashboard():
         "funnel": funnel,
         "recent_activity": recent[:10],
         "followups": followups,
-        "upcoming_followups": [item for item in followups if item["follow_up_date"] >= today.isoformat()],
-        "overdue_followups": [item for item in followups if item["follow_up_date"] < today.isoformat()],
+        "upcoming_followups": [
+            item for item in followups if item["follow_up_date"] >= today.isoformat()
+        ],
+        "overdue_followups": [
+            item for item in followups if item["follow_up_date"] < today.isoformat()
+        ],
     }
 
 

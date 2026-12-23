@@ -1,5 +1,5 @@
-from datetime import date
 import os
+from datetime import date
 
 STAGES = ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
 DEFAULT_PROBABILITIES = {
