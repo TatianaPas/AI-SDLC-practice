@@ -79,6 +79,7 @@
 
 ## Harness checks
 
+- Fixed Prettier formatting in the ten frontend and root configuration files reported by `npm run check:quick`; the full quick-check pipeline passes.
 - Added `npm run check` for full formatting, linting, complexity, type, secret, unit and end-to-end validation.
 - Added `npm run check:quick` for the same validation without Playwright.
 - Added `npm run format` for frontend and backend formatting.
