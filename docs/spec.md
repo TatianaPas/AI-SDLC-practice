@@ -1,6 +1,6 @@
 # Accountable Product Specification
 
-This document describes the Accountable product as it exists today. It is the product baseline for implementation and review; it supersedes historical change documents for decisions about current behavior.
+This document describes the Accountable product baseline for implementation and review. It supersedes historical change documents for decisions about current behavior.
 
 ## Problem
 
@@ -17,7 +17,7 @@ These IDs identify the normative requirements in this document. Historical chang
 - **SYS-03**: Work fully offline after installation: serve all application assets locally and make no runtime requests to external services.
 - **SYS-04**: Persist all changes in local SQLite across browser refreshes and application restarts. Seed sample data only for a new database; `npm run seed` resets it.
 - **SYS-05**: Provide realistic sample data with 5-10 organizations, 10-20 contacts and approximately 20 deals, covering every stage/status and upcoming, overdue and completed activities.
-- **SYS-06**: Support modern desktop Chrome in light mode. Dashboard and common actions feel immediate on a typical laptop or desktop.
+- **SYS-06**: Support modern desktop Chrome in light and dark modes. Dashboard and common actions feel immediate on a typical laptop or desktop.
 - **SYS-07**: Use the selected Sales Ledger mockup as the dashboard's visual foundation and follow the brand requirements below.
 
 ### Records and validation
@@ -59,6 +59,12 @@ These IDs identify the normative requirements in this document. Historical chang
 - **UI-06**: Dialogs have clear titles, support keyboard dismissal and preserve accessible keyboard focus.
 - **UI-07**: Use persistent left navigation with Dashboard first; align page titles and primary actions, keep search/filters above tables, and allow horizontal overflow for the pipeline board.
 
+### Theme
+
+- **THEME-01**: Light mode is the default. A labeled sun/moon toggle appears at the top-right of every page header across all sections and lets the user switch modes. Remember the user's choice across reloads; do not follow the device's color-scheme setting.
+- **THEME-02**: Apply the selected mode consistently to every section and shared component, including charts, dialogs, messages and status states. Define colors in shared theme tokens rather than scattered component overrides.
+- **THEME-03**: Preserve the existing light-mode appearance apart from adding the theme toggle. In dark mode, use darkened versions of the existing brand hues for surfaces and accents. Text meets WCAG AA contrast: at least 4.5:1 for normal text and 3:1 for large text.
+
 ### Dashboard and pipeline
 
 - **DASH-01**: Dashboard shows won revenue and won deal count grouped by month, open pipeline value and weighted value, stage pipeline/funnel values, recent activity and upcoming/overdue follow-ups.
@@ -74,22 +80,26 @@ These IDs identify the normative requirements in this document. Historical chang
 
 ### Brand, architecture and completion
 
-- **BRAND-01**: Use Instrument Sans for headings/body, Instrument Serif for accent text, JetBrains Mono for numbers/identifiers, page `#F0F4F5`, white panels, Midnight `#073B4C`, Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#118AB2` and Raspberry `#EF476F`. Follow the specified color roles and keep bright small text darkened for legibility.
+- **BRAND-01**: Use Instrument Sans for headings/body, Instrument Serif for accent text, JetBrains Mono for numbers/identifiers, and the light-mode palette of page `#F0F4F5`, white panels, Midnight `#073B4C`, Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#118AB2` and Raspberry `#EF476F`. Follow the specified color roles and keep bright small text darkened for legibility.
 - **BRAND-02**: Panels are rounded without outlines; avoid one-edge borders and overused gradients. Use concise plain business English and always show currency with amounts.
 - **BRAND-03**: Detail pages use a header, summary, linked-record sections and timeline. Empty states explain and offer an action; loading and errors are clear; overdue/late states use Raspberry and upcoming states use Cerulean or Midnight.
+- **BRAND-04**: Define light- and dark-mode colors as shared named tokens. Dark-mode surface and accent tokens use darkened versions of the existing brand hues; all dark-mode text meets THEME-03 contrast ratios against its rendered background.
 - **ARCH-01**: Use React/TypeScript with Vite, FastAPI, SQLAlchemy Core and SQLite, with frontend data obtained through a JSON API. Use maintained libraries for tables, charts and drag-and-drop.
 - **ARCH-02**: API uses consistent JSON responses and HTTP status codes, reports field validation errors, and rejects invalid mutations.
+- **ARCH-03**: Do not add dependencies for theme support unless the change plan justifies them.
 - **DONE-01**: Pass backend pytest, frontend Vitest and Playwright Test with installed Chrome; tests use a separate database.
 - **DONE-02**: Complete a real-browser walkthrough of every section and action, verify the visual design and primary user journey, and have no browser console errors.
+- **DONE-03**: An end-to-end test verifies the theme toggle and persistence after reload. Save dashboard and pipeline screenshots in both modes under `docs/changes/dark-mode/`.
 
 ## Concerns and assumptions
 
 1. **Offline behavior:** the MVP must work fully offline. It uses only the local application, local SQLite data and locally served frontend assets; no internet connection or external service is required.
 2. **Linked-record deletion:** deletion cascades everywhere. Deleting an organization deletes its contacts, deals and activities. Deleting a contact deletes its deals and activities. Deleting a deal deletes its activities.
 3. **The app is single-user and local.** Shared cloud storage and multi-device access are future work; no ownership or audit history is required.
-4. **Modern Chrome is the only supported browser.** Responsive phone layouts and dark mode are out of scope.
+4. **Modern desktop Chrome is the only supported browser.** Phone layouts are out of scope; both light and dark modes are supported on desktop.
 5. **Time values use the computer's local timezone.** Dates are calendar dates; timestamps are persisted as ISO 8601 instants and presented in local time.
 6. **Every deal requires a close date.** This applies to open, Won and Lost deals.
+7. **Dark-mode token values:** The exact dark-mode hex values are not fixed here. Define them centrally and verify the specified text contrast against the rendered surfaces.
 
 ## Purpose
 
@@ -112,6 +122,7 @@ The primary journey is:
 - Contact and deal detail pages with linked records
 - Activities and follow-ups
 - Deal stage changes and pipeline card ordering
+- Light/dark theme switching and remembered preference
 - Persistent local SQLite data
 - Realistic sample data
 - Sample-data reset
@@ -120,7 +131,7 @@ The primary journey is:
 
 **Selected mockup:** [02-sales-ledger.html](/C:/Dev/accountable/docs/mockups/02-sales-ledger.html), with its screenshot at [02-sales-ledger.png](/C:/Dev/accountable/docs/mockups/02-sales-ledger.png).
 
-The user chose this direction for the MVP dashboard. Use the floating left navigation, compact pale page surface, dark midnight weighted-pipeline hero, light white chart panels and JetBrains Mono data treatment as the dashboard's visual foundation. Preserve the brand colors and plain language while implementing the real application:
+The user chose this direction for the MVP dashboard. In light mode, use the floating left navigation, compact pale page surface, dark midnight weighted-pipeline hero, light white chart panels and JetBrains Mono data treatment as the dashboard's visual foundation. Dark mode preserves the layout and adapts its colors through the shared theme tokens. Preserve the brand color roles and plain language while implementing the real application:
 
 - Keep the monthly sales overview as the primary heading
 - Lead with the weighted pipeline hero
@@ -134,7 +145,7 @@ The user chose this direction for the MVP dashboard. Use the floating left navig
 
 - Sign-in, accounts, permissions or audit attribution
 - Shared or multi-device data
-- Dark mode or phone layouts
+- Phone layouts
 - AI features
 - Email, calendar or phone integrations
 - Currencies other than USD
@@ -325,6 +336,8 @@ Contacts support status filtering. Deals support sorting by close date, value, s
 
 Use Sea Green, Marigold and Coral for side-by-side pipeline stages or chart series. Add Cerulean and Raspberry when five series or states are needed. Use darkened forms of bright colors for small text on light surfaces.
 
+All colors, including surface, text, accent and status colors for both modes, come from shared theme tokens. Dark mode uses darkened versions of the existing brand hues for its surfaces and accents. Do not scatter component-specific color overrides. Dark-mode text must meet WCAG AA contrast ratios of 4.5:1 for normal text and 3:1 for large text.
+
 Panels use rounded corners and no outlines. Do not use gradient fills or borders along one edge.
 
 Tone is plain business English, concise and direct. No exclamation marks or overly profound AI-style language.
@@ -402,6 +415,7 @@ API responses use JSON and consistent HTTP status codes. Validation errors ident
 - Activity and follow-up interactions
 - Pipeline drag between columns and within one column
 - Immediate dashboard updates
+- Theme toggle, default light mode, remembered preference and consistent dark-mode rendering
 - Brand, empty, loading and error states
 
 ### End to end
@@ -413,6 +427,7 @@ API responses use JSON and consistent HTTP status codes. Validation errors ident
 - Reorder a card in its own column and verify its position after refresh
 - Log and complete a follow-up
 - Verify timeline entries and dashboard updates
+- Switch between light and dark mode, reload to verify the choice is remembered, and capture dashboard and pipeline screenshots in both modes under `docs/changes/dark-mode/`
 - Reset sample data
 - Run the primary journey in modern Chrome with no console errors
 
