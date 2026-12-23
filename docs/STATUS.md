@@ -83,6 +83,8 @@
 - Added `npm run check:quick` for the same validation without Playwright.
 - Added `npm run format` for frontend and backend formatting.
 - Backend and frontend unit suites enforce at least 80% coverage.
+- Added a Lefthook pre-commit pipeline that formats staged files and runs lint, types and gitleaks without tests.
+- Added Copilot workspace hooks to run `npm run check:quick` at turn stop with a one-block limit, and deny tool access to `.env`.
 
 ## Run and reset
 

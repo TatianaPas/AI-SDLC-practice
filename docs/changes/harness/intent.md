@@ -1,0 +1,25 @@
+# Intent: harness hooks
+
+## Problem
+
+The repository has project checks, but they are not automatically run before commits or when the coding agent finishes a turn. The agent also needs to be prevented from editing the local `.env` file.
+
+## Proposed outcome
+
+- Add a Lefthook pre-commit hook that formats staged files, then runs lint, type checks and gitleaks without running tests.
+- Add a Copilot `agentStop` hook that runs `npm run check:quick`, reports failures for correction, and allows the agent to stop after one blocked continuation.
+- Add a Copilot `preToolUse` hook that denies tool calls which target `.env`.
+
+## Constraints
+
+- Use the repository's existing formatting and check commands.
+- Do not add tests to the pre-commit path.
+- Do not read, edit or expose local `.env` values.
+- Keep the stop hook bounded to one blocked continuation.
+
+## Success criteria
+
+1. The pre-commit hook formats staged supported files before running lint, types and gitleaks.
+2. The coding-agent hook runs `npm run check:quick`, reports failures, and honors `stop_hook_active` to prevent repeated blocking.
+3. Attempts by tools to access `.env` are denied, while `.env.example` remains accessible.
+4. Each hook is exercised with a focused test, and `npm run check:quick` passes.

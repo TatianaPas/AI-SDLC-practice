@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c cyan,green \"node scripts/start-api-dev.mjs\" \"npm run dev -w frontend\"",
+    "prepare": "lefthook install",
     "seed": "python -m backend.app.seed",
     "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
     "test:backend": "uv run pytest backend/tests --cov=backend.app --cov-report=term-missing --cov-fail-under=80 -q",
@@ -31,6 +32,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^17.15.1",
+    "lefthook": "^2.3.3",
     "prettier": "^3.10.3",
     "typescript-eslint": "^8.77.0"
   }
