@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -12,6 +12,8 @@ function jsonResponse(body: unknown) {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request) => {
@@ -200,6 +202,100 @@ describe("application routes", () => {
     );
     expect(
       await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("theme", () => {
+  it("defaults to light mode and toggles persistently", async () => {
+    const user = userEvent.setup();
+    const first = render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("December sales");
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "light"),
+    );
+    expect(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    );
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
+    );
+    expect(window.localStorage.getItem("accountable-theme")).toBe("dark");
+
+    await user.click(
+      screen.getByRole("button", { name: "Switch to light mode" }),
+    );
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "light"),
+    );
+    expect(window.localStorage.getItem("accountable-theme")).toBe("light");
+
+    await user.click(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    );
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
+    );
+    expect(window.localStorage.getItem("accountable-theme")).toBe("dark");
+
+    first.unmount();
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    await screen.findByText("December sales");
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
+    );
+    expect(
+      screen.getByRole("button", { name: "Switch to light mode" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/organizations", "Organizations"],
+    ["/contacts", "Contacts"],
+    ["/deals", "Deals"],
+    ["/pipeline", "Pipeline"],
+  ])("shows the theme toggle on %s", async (path, heading) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/organizations/1", "Apex Labs"],
+    ["/contacts/1", "Morgan Lee"],
+    ["/deals/1", "Platform Renewal"],
+  ])("shows the theme toggle on detail route %s", async (path, heading) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
     ).toBeInTheDocument();
   });
 });
