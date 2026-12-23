@@ -9,6 +9,7 @@
 - `.github/hooks/protect-env.cjs`: deny tool operations targeting `.env`.
 - `.github/workflows/ci.yml`: scan full Git history with gitleaks before setup, then run the full check on every push and upload the Playwright report on failure.
 - `playwright.config.ts`: generate the HTML report in CI for the workflow artifact step.
+- `docs/IMPROVE.md` and `AGENTS.md`: add a Deploy-time harness improvement step after review fixes and before the merge.
 - `docs/changes/harness/intent.md`, `docs/changes/harness/plan.md` and `docs/STATUS.md`: document the change.
 
 ## Order of work
@@ -16,8 +17,9 @@
 1. Add and install Lefthook; configure ordered formatting and checks without tests.
 2. Add the Copilot workspace hooks and their command scripts.
 3. Add CI with gitleaks first, Node and uv setup, the full check and failure-only Playwright report upload.
-4. Document the change and validate each hook with staged files or representative event payloads.
-5. Run `npm run check`.
+4. Add and document the Deploy-time harness improvement step.
+5. Validate each hook with staged files or representative event payloads.
+6. Run `npm run check`.
 
 ## Risks
 
