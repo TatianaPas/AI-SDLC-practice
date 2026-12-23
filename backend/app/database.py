@@ -1,6 +1,19 @@
 import os
 from pathlib import Path
-from sqlalchemy import create_engine, event, MetaData, Table, Column, Integer, String, Text, Boolean, Date, DateTime
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
+    event,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = ROOT / "accountable.db"
@@ -8,7 +21,8 @@ DEFAULT_DB = ROOT / "accountable.db"
 metadata = MetaData()
 
 organizations = Table(
-    "organizations", metadata,
+    "organizations",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String(120), nullable=False),
     Column("website", String(500)),
@@ -17,7 +31,8 @@ organizations = Table(
 )
 
 contacts = Table(
-    "contacts", metadata,
+    "contacts",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String(120), nullable=False),
     Column("email", String(255)),
@@ -28,7 +43,8 @@ contacts = Table(
 )
 
 deals = Table(
-    "deals", metadata,
+    "deals",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String(120), nullable=False),
     Column("organization_id", Integer, nullable=False),
@@ -42,7 +58,8 @@ deals = Table(
 )
 
 activities = Table(
-    "activities", metadata,
+    "activities",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("type", String(20), nullable=False),
     Column("contact_id", Integer),
@@ -54,7 +71,8 @@ activities = Table(
 )
 
 stage_history = Table(
-    "stage_history", metadata,
+    "stage_history",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("deal_id", Integer, nullable=False),
     Column("from_stage", String(20)),

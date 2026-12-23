@@ -1,11 +1,12 @@
 - Brand guidelines are available as the `brand` project skill for UI work.
-- The MVP intent is complete, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.
+- Documentation is organized so `docs/spec.md` describes the product baseline and each change has its intent and plan under `docs/changes/<branch name>/`.
+- The MVP intent was recorded as `docs/changes/mvp/intent.md`, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.
 - The MVP specification is complete in `docs/spec.md`, including requirements, data models, interactions, dashboard rules, visual design and acceptance tests.
 - Resolved MVP concerns: full offline operation, cascade deletion for linked records, local-timezone date handling, and required close dates for every deal.
 - Three dashboard mockups are available in `docs/mockups/`: the command-deck, sales-ledger and pipeline-focus concepts, each with a PNG screenshot beside its HTML. Their navigation buttons switch to organizations, contacts, deals and pipeline views, and their Add Deal actions open a deal form.
 - Mockup 2, Sales Ledger, is the selected dashboard design and is recorded in `docs/spec.md`.
-- A streamlined four-section implementation plan is recorded in `docs/plan.md`, with essential phases, focused tests and a concise traceability matrix.
-- The MVP specification's 54 requirement IDs are all mapped to implementation phases and proof in `docs/plan.md`.
+- A streamlined four-section implementation plan is recorded in `docs/changes/mvp/plan.md`, with essential phases, focused tests and a concise traceability matrix.
+- The MVP specification's 54 requirement IDs are all mapped to implementation phases and proof in `docs/changes/mvp/plan.md`.
 
 ## Phase 1: Local app and data foundation
 
@@ -75,6 +76,17 @@
 - Preserved original stage probability when switching back to the deal’s original stage.
 - Rejected contact organization moves that would conflict with linked deal organizations.
 - Normalized offset-aware activity timestamps to UTC before SQLite persistence and added completed seeded activity coverage.
+
+## Harness checks
+
+- Added `npm run check` for full formatting, linting, complexity, type, secret, unit and end-to-end validation.
+- Added `npm run check:quick` for the same validation without Playwright.
+- Added `npm run format` for frontend and backend formatting.
+- Backend and frontend unit suites enforce at least 80% coverage.
+- Added a Lefthook pre-commit pipeline that formats staged files and runs lint, types and gitleaks without tests.
+- Added Copilot workspace hooks to run `npm run check:quick` at turn stop with a one-block limit, and deny tool access to `.env`.
+- Added GitHub Actions CI on every branch push: gitleaks scans the full repository history first, then Node and uv are installed before `npm run check`; the Playwright HTML report is uploaded on failure.
+- Added a Deploy-time harness improvement step in [docs/IMPROVE.md](./IMPROVE.md), after review fixes and before merging.
 
 ## Run and reset
 
