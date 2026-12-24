@@ -2,6 +2,8 @@
 - Documentation is organized so `docs/spec.md` describes the product baseline and each change has its intent and plan under `docs/changes/<branch name>/`.
 - The MVP intent was recorded as `docs/changes/mvp/intent.md`, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.
 - The MVP specification is complete in `docs/spec.md`, including requirements, data models, interactions, dashboard rules, visual design and acceptance tests.
+- Updated `docs/spec.md` with the dark-mode product baseline, including theme behavior, WCAG AA text contrast, shared color tokens and acceptance evidence; implementation remains to be completed.
+- Dark mode implementation completed with shared light/dark theme tokens, persisted mode selection and a sun/moon toggle on Dashboard, record tables, detail pages and Pipeline.
 - Resolved MVP concerns: full offline operation, cascade deletion for linked records, local-timezone date handling, and required close dates for every deal.
 - Three dashboard mockups are available in `docs/mockups/`: the command-deck, sales-ledger and pipeline-focus concepts, each with a PNG screenshot beside its HTML. Their navigation buttons switch to organizations, contacts, deals and pipeline views, and their Add Deal actions open a deal form.
 - Mockup 2, Sales Ledger, is the selected dashboard design and is recorded in `docs/spec.md`.
@@ -60,7 +62,7 @@
 
 ## Branch review fixes
 
-- Added exact pipeline-card drop targets and persisted positions for within-column and cross-column moves.
+- Added pipeline card drop targets that derive before/after ordering from the vertical drop location and persist positions within or across columns.
 - Restricted contact detail links to deals whose main contact is the viewed contact.
 - Added linked-deal stage changes to contact timelines.
 - Added activity edit/delete controls and dashboard follow-up Done actions.
@@ -73,12 +75,16 @@
 - Added sortable Contacts table headings.
 - Added modal initial focus, Escape handling and keyboard focus trapping/restoration.
 - Added local date and datetime-local formatting helpers for calendar fields and activity timestamps.
+- Classified dashboard follow-ups using the local calendar date rather than UTC.
+- Calculated pipeline insertion positions after removing the dragged card, using its midpoint relative to the drop target.
+- Added deterministic Playwright regressions for a UTC/local-date boundary and below-target pipeline reordering, restoring pipeline data after the test.
 - Preserved original stage probability when switching back to the deal’s original stage.
 - Rejected contact organization moves that would conflict with linked deal organizations.
 - Normalized offset-aware activity timestamps to UTC before SQLite persistence and added completed seeded activity coverage.
 
 ## Harness checks
 
+- Fixed Prettier formatting in the ten frontend and root configuration files reported by `npm run check:quick`; the full quick-check pipeline passes.
 - Added `npm run check` for full formatting, linting, complexity, type, secret, unit and end-to-end validation.
 - Added `npm run check:quick` for the same validation without Playwright.
 - Added `npm run format` for frontend and backend formatting.

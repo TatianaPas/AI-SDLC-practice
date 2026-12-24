@@ -1,8 +1,8 @@
 # Improve the harness
 
-Run this at Deploy, after the review fixes and before the merge.
+Run this at Deploy, after review fixes and before the merge.
 
-1. Look at what went wrong on this change: the review's findings, what the person corrected and what the checks caught.
-2. For a mistake that has happened twice, add the correction to AGENTS.md or docs/REVIEW.md, or suggest a change to docs/STANDARDS.md for the person to make. If a tool can catch it, add it to the checks instead.
-3. Remove anything out of date.
-4. Improve this file, so that the next round makes a better change. Keep this as the last step.
+1. Compare review findings with earlier findings and status notes. Record what was corrected and which checks caught each issue.
+2. For a repeated mistake, add a deterministic regression test to an existing check when possible. Test through the affected integration point, not only a helper; pin time and timezone for date-boundary cases. If it cannot be tested, add a correction to `AGENTS.md` or `docs/REVIEW.md`, or suggest a `docs/STANDARDS.md` change for the person to make.
+3. Remove or update instructions and status notes that are now out of date.
+4. Improve this procedure using what was learned. Do this last.

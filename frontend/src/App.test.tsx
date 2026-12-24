@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "./App";
+import { localCalendarDate } from "./utils";
 
 function jsonResponse(body: unknown) {
   return {
@@ -12,6 +13,8 @@ function jsonResponse(body: unknown) {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request) => {
@@ -46,7 +49,7 @@ beforeEach(() => {
               type: "Call",
               description: "Renewal check-in",
               happened_at: "2026-12-20T12:00:00Z",
-              follow_up_date: "2026-12-20",
+              follow_up_date: localCalendarDate(),
               done: false,
               contact_id: 1,
             },
@@ -169,6 +172,16 @@ describe("dashboard", () => {
     expect(screen.getByText("Weighted pipeline")).toBeInTheDocument();
     expect(screen.getByText("Revenue won")).toBeInTheDocument();
   });
+
+  it("keeps a follow-up due today upcoming", async () => {
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    const followup = await screen.findByText("Renewal check-in");
+    expect(followup.closest(".follow")).toHaveClass("upcoming");
+  });
 });
 
 describe("application routes", () => {
@@ -200,6 +213,100 @@ describe("application routes", () => {
     );
     expect(
       await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("theme", () => {
+  it("defaults to light mode and toggles persistently", async () => {
+    const user = userEvent.setup();
+    const first = render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("December sales");
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "light"),
+    );
+    expect(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    );
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
+    );
+    expect(window.localStorage.getItem("accountable-theme")).toBe("dark");
+
+    await user.click(
+      screen.getByRole("button", { name: "Switch to light mode" }),
+    );
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "light"),
+    );
+    expect(window.localStorage.getItem("accountable-theme")).toBe("light");
+
+    await user.click(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    );
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
+    );
+    expect(window.localStorage.getItem("accountable-theme")).toBe("dark");
+
+    first.unmount();
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    await screen.findByText("December sales");
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
+    );
+    expect(
+      screen.getByRole("button", { name: "Switch to light mode" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/organizations", "Organizations"],
+    ["/contacts", "Contacts"],
+    ["/deals", "Deals"],
+    ["/pipeline", "Pipeline"],
+  ])("shows the theme toggle on %s", async (path, heading) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/organizations/1", "Apex Labs"],
+    ["/contacts/1", "Morgan Lee"],
+    ["/deals/1", "Platform Renewal"],
+  ])("shows the theme toggle on detail route %s", async (path, heading) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Switch to dark mode" }),
     ).toBeInTheDocument();
   });
 });
