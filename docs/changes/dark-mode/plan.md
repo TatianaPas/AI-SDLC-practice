@@ -11,9 +11,11 @@
   - Apply dark-mode tokens across every existing component state, including navigation, tables, forms, dialogs, detail pages, dashboard, follow-ups, pipeline cards and charts.
   - Preserve the existing light-mode values and appearance except for the toggle.
 - `frontend/src/App.test.tsx`
-  - Add focused frontend unit coverage for light default, toggling, document/root mode, local-storage preference and repeated application across route rendering.
+  - Add focused frontend unit coverage for light default, toggling, document/root mode, local-storage preference, repeated application across route rendering and follow-ups due today.
+- `frontend/src/utils.ts` and `frontend/src/utils.test.ts`
+  - Add and test local-calendar date formatting and pipeline drop-position calculations.
 - `e2e/smoke.spec.ts`
-  - Extend the real-browser smoke coverage with theme switching, reload persistence and dashboard/pipeline console-error checks.
+  - Extend real-browser coverage with theme switching, reload persistence, console-error checks, a local-timezone follow-up boundary and exact same-column pipeline reordering.
 - `docs/changes/dark-mode/`
   - Add dashboard and pipeline screenshots in both modes after implementation and visual verification.
 - `docs/STATUS.md`
@@ -48,7 +50,8 @@ No backend or API files or new dependencies are expected; this change is fronten
 ### Phase 4: Add unit and end-to-end proof
 
 - Add frontend unit tests for the default, toggle behavior and remembered preference.
-- Add a Playwright test that switches to dark mode, reloads, confirms persistence and checks for console errors.
+- Add unit coverage for follow-ups due today and pipeline positions before/after a target after removing the dragged card.
+- Add Playwright tests for theme persistence, a deterministic timezone boundary and a below-target drop that verifies persisted order and restores the test data.
 - Run the focused frontend and end-to-end tests while the implementation is being completed.
 
 ### Phase 5: Capture visual evidence
@@ -96,7 +99,9 @@ No backend or API files or new dependencies are expected; this change is fronten
   - the selected mode is applied consistently in the dashboard and remains applied after reload;
   - navigating to the Pipeline page retains the selected mode and exposes the same toggle;
   - switching back to light mode is reflected and persisted;
-  - no console errors occur during the theme and reload journey.
+  - no console errors occur during the theme and reload journey;
+  - a follow-up due today remains upcoming in a timezone whose local date differs from UTC;
+  - dropping a card below another card updates and persists its within-column position.
 - Capture dashboard and pipeline screenshots in both modes under `docs/changes/dark-mode/`.
 - Run `npm run test:e2e`.
 - Run `npm run check` as the final proof, including the full unit and Playwright suites.

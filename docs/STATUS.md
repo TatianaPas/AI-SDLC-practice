@@ -77,6 +77,7 @@
 - Added local date and datetime-local formatting helpers for calendar fields and activity timestamps.
 - Classified dashboard follow-ups using the local calendar date rather than UTC.
 - Calculated pipeline insertion positions after removing the dragged card, using its midpoint relative to the drop target.
+- Added deterministic Playwright regressions for a UTC/local-date boundary and below-target pipeline reordering, restoring pipeline data after the test.
 - Preserved original stage probability when switching back to the deal’s original stage.
 - Rejected contact organization moves that would conflict with linked deal organizations.
 - Normalized offset-aware activity timestamps to UTC before SQLite persistence and added completed seeded activity coverage.
