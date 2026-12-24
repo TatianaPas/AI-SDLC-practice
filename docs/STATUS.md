@@ -62,7 +62,7 @@
 
 ## Branch review fixes
 
-- Added exact pipeline-card drop targets and persisted positions for within-column and cross-column moves.
+- Added pipeline card drop targets that derive before/after ordering from the vertical drop location and persist positions within or across columns.
 - Restricted contact detail links to deals whose main contact is the viewed contact.
 - Added linked-deal stage changes to contact timelines.
 - Added activity edit/delete controls and dashboard follow-up Done actions.
@@ -75,6 +75,8 @@
 - Added sortable Contacts table headings.
 - Added modal initial focus, Escape handling and keyboard focus trapping/restoration.
 - Added local date and datetime-local formatting helpers for calendar fields and activity timestamps.
+- Classified dashboard follow-ups using the local calendar date rather than UTC.
+- Calculated pipeline insertion positions after removing the dragged card, using its midpoint relative to the drop target.
 - Preserved original stage probability when switching back to the deal’s original stage.
 - Rejected contact organization moves that would conflict with linked deal organizations.
 - Normalized offset-aware activity timestamps to UTC before SQLite persistence and added completed seeded activity coverage.

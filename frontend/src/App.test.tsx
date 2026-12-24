@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "./App";
+import { localCalendarDate } from "./utils";
 
 function jsonResponse(body: unknown) {
   return {
@@ -48,7 +49,7 @@ beforeEach(() => {
               type: "Call",
               description: "Renewal check-in",
               happened_at: "2026-12-20T12:00:00Z",
-              follow_up_date: "2026-12-20",
+              follow_up_date: localCalendarDate(),
               done: false,
               contact_id: 1,
             },
@@ -170,6 +171,16 @@ describe("dashboard", () => {
     expect(await screen.findByText("December sales")).toBeInTheDocument();
     expect(screen.getByText("Weighted pipeline")).toBeInTheDocument();
     expect(screen.getByText("Revenue won")).toBeInTheDocument();
+  });
+
+  it("keeps a follow-up due today upcoming", async () => {
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    const followup = await screen.findByText("Renewal check-in");
+    expect(followup.closest(".follow")).toHaveClass("upcoming");
   });
 });
 

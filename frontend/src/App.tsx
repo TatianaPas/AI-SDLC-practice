@@ -41,6 +41,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "./api";
+import { localCalendarDate, pipelineDropPosition } from "./utils";
 import type {
   Activity,
   Contact,
@@ -127,11 +128,7 @@ function localTime(value?: string) {
 
 function localDateInputValue(value?: string) {
   if (value) return value.slice(0, 10);
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return localCalendarDate();
 }
 
 function localDateTimeInputValue(value?: string) {
@@ -577,8 +574,7 @@ function Dashboard({ theme, onToggle }: ThemeProps) {
               <div className="empty-inline">No unfinished follow-ups.</div>
             )}
             {data.followups.slice(0, 6).map((item: Activity) => {
-              const overdue =
-                item.follow_up_date! < new Date().toISOString().slice(0, 10);
+              const overdue = item.follow_up_date! < localCalendarDate();
               return (
                 <div
                   className={`follow ${overdue ? "overdue" : "upcoming"}`}
@@ -2332,10 +2328,21 @@ function PipelinePage({ theme, onToggle }: ThemeProps) {
       overData?.stage || String(event.over.id).replace("stage-", "");
     const targetColumn = columns.find((column) => column.stage === stage);
     if (!targetColumn) return;
-    const position = targetColumn.cards.findIndex(
-      (deal: Deal) => deal.id === overData?.deal?.id,
+    if (overData?.deal?.id === dealId) return;
+    const activeRect = event.active.rect.current.translated;
+    const activeCenterY = activeRect
+      ? activeRect.top + activeRect.height / 2
+      : undefined;
+    const targetCenterY = overData?.deal
+      ? event.over.rect.top + event.over.rect.height / 2
+      : undefined;
+    const nextPosition = pipelineDropPosition(
+      targetColumn.cards,
+      dealId,
+      overData?.deal?.id,
+      activeCenterY,
+      targetCenterY,
     );
-    const nextPosition = position >= 0 ? position : targetColumn.cards.length;
     try {
       await api(`/pipeline/${dealId}`, {
         method: "PUT",
