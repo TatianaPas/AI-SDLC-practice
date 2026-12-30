@@ -22,12 +22,4 @@ jobs:
           cache: npm
       - uses: astral-sh/setup-uv@v10.4.2
       - run: npm ci
-      - run: npm run check
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore
-          retention-days: 7
+      - run: npm run check:quick

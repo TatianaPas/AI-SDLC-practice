@@ -91,8 +91,15 @@
 - Backend and frontend unit suites enforce at least 80% coverage.
 - Added a Lefthook pre-commit pipeline that formats staged files and runs lint, types and gitleaks without tests.
 - Added Copilot workspace hooks to run `npm run check:quick` at turn stop with a one-block limit, and deny tool access to `.env`.
-- Added GitHub Actions CI on every branch push: gitleaks scans the full repository history first, then Node and uv are installed before `npm run check`; the Playwright HTML report is uploaded on failure.
+- Added GitHub Actions CI on every branch push: gitleaks scans the full repository history first, then Node and uv are installed before `npm run check:quick`; Playwright end-to-end tests and their report upload are omitted from CI.
 - Added a Deploy-time harness improvement step in [docs/IMPROVE.md](./IMPROVE.md), after review fixes and before merging.
+
+## Project agents
+
+- Added the read-only branch reviewer agent, which follows `docs/REVIEW.md` and reports Important findings and up to five nits.
+- Added the Playwright MCP UI checker agent, which checks every main page and a detail page for each record type in light and dark modes against `docs/spec.md` and the brand skill. Its screenshots are saved only in the git-ignored `.playwright-mcp/` directory.
+- Added agent-scoped pre-tool hooks: the reviewer can run only allowlisted read-only Git commands, and the UI checker can save screenshots only as PNG files under `.playwright-mcp/`. Browser interactions still follow the UI agent's non-mutating instructions.
+- Both agents are configured to run with Claude Sonnet 4.5. Neither agent is authorized to change application code.
 
 ## Run and reset
 
