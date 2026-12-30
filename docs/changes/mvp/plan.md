@@ -14,7 +14,7 @@ Create the application and test files below. Update `docs/STATUS.md` after each 
 | Frontend | `frontend/` for React, TypeScript, Vite, brand tokens, locally bundled fonts, shared UI/API helpers and dashboard, organization, contact, deal, activity and pipeline features |
 | Frontend tests | Vitest tests beside feature and utility code |
 | End-to-end | `playwright.config.ts` and `e2e/` tests using installed Chrome and a test-only database |
-| CI | `.github/workflows/ci.yml` for a small supported-OS command check; run the full suite on one runner |
+| CI | `.github/workflows/ci.yml` for a small supported-OS quick check; run the end-to-end suite locally |
 | Docs | `docs/changes/mvp/plan.md` and `docs/STATUS.md`; leave `README.md`, course materials and mockups unchanged |
 
 Use maintained libraries for tables, charts and drag-and-drop. Avoid adding generic frameworks, optional orchestration scripts or abstractions before the implementation needs them.
@@ -70,7 +70,7 @@ Each phase should finish with its focused tests passing and a short update in `d
 1. Add Playwright tests for the core salesperson workflow, record tables/details, pipeline, dashboard and persistence.
 2. Verify all sections have sample records; verify restart, refresh and reset.
 3. Block external network requests and verify the app and core flows still work.
-4. Run the documented command checks on Windows, macOS and Linux; run the full suite on one CI runner.
+4. Run the documented command checks on Windows, macOS and Linux; run the quick check on CI and the complete suite locally.
 5. Complete a manual Chrome walkthrough of every section, action and keyboard-accessible dialog. Check the dashboard and common actions feel immediate on a typical laptop.
 6. Document how to install prerequisites, run, test and reset in `docs/STATUS.md`.
 
