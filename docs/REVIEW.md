@@ -8,7 +8,7 @@ Make a separate pass over every change for each of these:
 
 - **Bugs:** the code does what it's meant to, including when something goes wrong.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
-- **Matches spec.md and plan.md:** the change does what those documents say, with nothing missing and nothing extra. Flag code that spec.md does not describe.
+- **Matches spec.md, the touched docs/specs area files and plan.md:** the change does what those documents say, with nothing missing and nothing extra. Read `docs/spec.md` for the product summary and index, then check every detailed area file that the change touches. Flag code that the spec summary and touched area files do not describe.
 - **Matches docs/STANDARDS.md:** the change follows the repository's coding, comment, frontend, backend and testing standards.
 
 ## Important

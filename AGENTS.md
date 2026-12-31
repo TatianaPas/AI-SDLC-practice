@@ -4,7 +4,9 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- Read `docs/spec.md` first; it is the product specification and the source of truth for the product as it stands today.
+- Read `docs/spec.md` first; it is the short summary and index for the product specification.
+- Read only the `docs/specs/` area files touched by the current change. The area files are the detailed source of truth for product behavior.
+- Keep every `docs/specs/` file that the change affects up to date in the same change.
 - Read `docs/STANDARDS.md` for repository coding and testing standards.
 - For each change, keep its documents in `docs/changes/<branch name>/`, with `intent.md` and `plan.md`.
 - When working on a change, read only the current change's folder under `docs/changes/`; do not read the folders for other changes.
