@@ -13,6 +13,10 @@
 - Dashboard aggregates match persisted data
 - Follow-up state is reflected correctly
 - Seed and reset behavior
+- Authentication rejects missing or invalid tokens on every route
+- Token-derived user identity creates added-by and last-changed-by attribution
+- Case-insensitive global search returns organizations, contacts and deals
+- Unit suites keep their complete backend or frontend run under one second on the development computer
 
 ### Frontend
 
@@ -23,8 +27,11 @@
 - Activity and follow-up interactions
 - Pipeline drag between columns and within one column
 - Immediate dashboard updates
-- Theme toggle, default light mode, remembered preference and consistent dark-mode rendering
+- Theme menu, default light mode, remembered preference, System behavior and consistent dark-mode rendering
 - Brand, empty, loading and error states
+- Sign-in and sign-out
+- User menu theme choices, remembered preference and System behavior
+- Global search across record types
 
 ### End to end
 
@@ -36,8 +43,14 @@
 - Log and complete a follow-up
 - Verify timeline entries and dashboard updates
 - Switch between light and dark mode, reload to verify the choice is remembered, and capture dashboard and pipeline screenshots in both modes under `docs/changes/dark-mode/`
+- Sign in with a test fixture; do not use or require a real password or Supabase secrets
+- Verify signed-out routes and pages require authentication
+- Search for organizations, contacts and deals in mixed letter case
+- Verify record and activity attribution
 - Reset sample data
 - Run the primary journey in modern Chrome with no console errors
+- Confirm `npm run check` passes with Supabase settings absent and present in `.env`, but never makes a network request
+- Keep CI independent of Supabase secrets and real passwords
 
 ## Definition of done
 
@@ -45,6 +58,6 @@ The app meets this specification, passes the unit and end-to-end tests, starts w
 
 ### Requirement IDs
 
-- **DONE-01**: Pass backend pytest, frontend Vitest and Playwright Test with installed Chrome; tests use a separate database.
+- **DONE-01**: Pass backend pytest, frontend Vitest and Playwright Test with installed Chrome; unit and end-to-end tests use separate databases and never require Supabase or internet access.
 - **DONE-02**: Complete a real-browser walkthrough of every section and action, verify the visual design and primary user journey, and have no browser console errors.
-- **DONE-03**: An end-to-end test verifies the theme toggle and persistence after reload. Save dashboard and pipeline screenshots in both modes under `docs/changes/dark-mode/`.
+- **DONE-03**: End-to-end tests verify sign-in, sign-out, global search, user-attribution display and theme persistence after reload. Save dashboard and pipeline screenshots in each tested mode under `docs/changes/dark-mode/`.

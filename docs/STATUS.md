@@ -1,4 +1,5 @@
 - Brand guidelines are available as the `brand` project skill for UI work.
+- Updated the product specification baseline for the multi-user change: Supabase Auth and Postgres, signed-in team access, record/activity attribution, global search, the initials menu and Render deployment.
 - Split the product specification into a short [docs/spec.md](./spec.md) summary and indexed area files under [docs/specs/](./specs/).
 - Documentation is organized so `docs/spec.md` summarizes and indexes the product baseline, while `docs/specs/` holds the detailed area specifications and each change has its intent and plan under `docs/changes/<branch name>/`.
 - The MVP intent was recorded as `docs/changes/mvp/intent.md`, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.

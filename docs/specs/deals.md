@@ -38,6 +38,8 @@ Late deals are open deals whose expected close date is before today's local date
 - Follow-ups remain on the dashboard while undone, then disappear after they are marked done.
 - Marking a follow-up done does not delete or edit the activity.
 
+The deal stores its added-by and last-changed-by users. The UI shows who added the deal, not who last changed it.
+
 ### Requirement IDs
 
 - **DEAL-01**: Deals have a required 1-120 character name, organization, stage, whole-dollar USD value of zero or greater, probability from 0 to 100 and required expected close date. Actual close date is optional and is entered when a Won deal's actual date differs from its expected date.
@@ -46,3 +48,4 @@ Late deals are open deals whose expected close date is before today's local date
 - **DEAL-04**: A real stage change sets the new stage's default probability; a manually set probability remains until the next real stage change. A same-stage update does not count as a stage change.
 - **DEAL-05**: A deal is late only when it is open and its expected close date is before the computer's local date; show late state in the Deals table and pipeline card.
 - **DEAL-06**: A deal detail page shows its organization, main contact, deal details and timeline.
+- **DEAL-07**: The deal stores added-by and last-changed-by users; its UI shows added-by attribution.

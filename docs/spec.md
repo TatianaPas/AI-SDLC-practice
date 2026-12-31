@@ -1,6 +1,6 @@
 # Accountable Product Specification
 
-Accountable is a local, single-user sales CRM for managing organizations, contacts, deals, activities, follow-ups and pipeline progress. It runs on the salesperson's own computer, uses SQLite for persistence, and provides Dashboard, Organizations, Contacts, Deals and Pipeline views.
+Accountable is a shared sales CRM for a small team. Users sign in with Supabase Auth and manage organizations, contacts, deals, activities, follow-ups and pipeline progress. It stores live data in Postgres on Supabase, provides Dashboard, Organizations, Contacts, Deals and Pipeline views, and shows which user added each record or activity.
 
 This summary links to the detailed product specification by area:
 
@@ -13,6 +13,7 @@ This summary links to the detailed product specification by area:
 - [Dashboard](./specs/dashboard.md) - dashboard totals, charts and follow-ups
 - [Pipeline](./specs/pipeline.md) - pipeline columns, cards and ordering
 - [User interface](./specs/ui.md) - tables, forms, theme, brand and states
+- [Authentication and users](./specs/authentication.md) - sign-in, sessions, user menu and global search
 - [Architecture and persistence](./specs/architecture.md) - runtime, API, stack and data storage
 - [Testing and completion](./specs/testing.md) - acceptance tests and definition of done
 

@@ -10,17 +10,17 @@ A small business keeps track of customers and sales in spreadsheets, inboxes and
 
 ## Concerns and assumptions
 
-1. **Offline behavior:** the MVP must work fully offline. It uses only the local application, local SQLite data and locally served frontend assets; no internet connection or external service is required.
+1. **Internet and Supabase:** the deployed app requires an internet connection and Supabase for authentication and Postgres data. Unit and end-to-end test databases run locally and do not require Supabase or internet access.
 2. **Linked-record deletion:** deletion cascades everywhere. Deleting an organization deletes its contacts, deals and activities. Deleting a contact deletes its deals and activities. Deleting a deal deletes its activities.
-3. **The app is single-user and local.** Shared cloud storage and multi-device access are future work; no ownership or audit history is required.
-4. **Modern desktop Chrome is the only supported browser.** Phone layouts are out of scope; both light and dark modes are supported on desktop.
+3. **The app is shared and account-based.** Signed-in team members share the same organizations, contacts, deals and activities. Everyone has equal access; roles and permissions are out of scope. Each record and activity has an added-by user and a last-changed-by user for storage, while the UI shows only who added it.
+4. **Modern desktop Chrome is the supported browser.** Light, dark and system themes are supported. Responsive layouts remain usable on smaller screens, but phone-specific workflows are not a separate product target.
 5. **Time values use the computer's local timezone.** Dates are calendar dates; timestamps are persisted as ISO 8601 instants and presented in local time.
 6. **Every deal requires a close date.** This applies to open, Won and Lost deals.
-7. **Dark-mode token values:** The exact dark-mode hex values are not fixed here. Define them centrally and verify the specified text contrast against the rendered surfaces.
+7. **Theme token values:** Light and dark mode use the centrally defined brand tokens. Dark-mode text must meet WCAG AA contrast ratios.
 
 ## Purpose
 
-Accountable is a local, single-user sales CRM. It gives one salesperson one place to manage organizations, contacts, deals, activities, follow-ups and pipeline progress. It runs on the salesperson's own computer and is designed to grow into a broader business management system later.
+Accountable is a shared sales CRM for a small team. It gives each signed-in team member one place to manage organizations, contacts, deals, activities, follow-ups and pipeline progress.
 
 The primary journey is:
 
@@ -34,13 +34,16 @@ The primary journey is:
 
 - Dashboard, organizations, contacts, deals and pipeline sections
 - CRUD for organizations, contacts and deals
-- Search and sortable table columns
+- Global search across organizations, contacts and deals
+- Table search and sortable table columns
 - Contact status filtering
 - Contact and deal detail pages with linked records
 - Activities and follow-ups
 - Deal stage changes and pipeline card ordering
-- Light/dark theme switching and remembered preference
-- Persistent local SQLite data
+- Email/password sign-in and sign-out
+- Added-by attribution on records and activities
+- User initials menu with Light, Dark and System theme choices
+- Persistent Postgres data in Supabase
 - Realistic sample data
 - Sample-data reset
 
@@ -60,9 +63,11 @@ The user chose this direction for the MVP dashboard. In light mode, use the floa
 
 ## Out of scope
 
-- Sign-in, accounts, permissions or audit attribution
-- Shared or multi-device data
-- Phone layouts
+- Sign-up pages
+- Google, magic-link or password-reset sign-in
+- Roles and permissions
+- UI display of last-changed attribution
+- Moving existing local SQLite data into Supabase
 - AI features
 - Email, calendar or phone integrations
 - Currencies other than USD

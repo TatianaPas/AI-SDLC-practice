@@ -4,7 +4,7 @@
 
 The Organizations, Contacts and Deals tables provide:
 
-- Search
+- Table search
 - Sortable column headings
 - Add action
 - Edit action on each row
@@ -13,6 +13,8 @@ The Organizations, Contacts and Deals tables provide:
 - Pagination or virtual scrolling if needed for later growth
 
 Organization and contact detail pages show linked deals and contacts as applicable.
+
+The top bar contains one global search box. It ignores case and finds organizations, contacts and deals by a matching part of their name. Results are navigable and may be shown in a combined list. The same case-insensitive behavior applies to SQLite and Postgres implementations.
 
 Contacts support status filtering. Deals support sorting by close date, value, stage and name.
 
@@ -70,16 +72,16 @@ Tone is plain business English, concise and direct. No exclamation marks or over
 
 ### Requirement IDs
 
-- **UI-01**: Organizations, Contacts and Deals tables provide search, sortable headings, add, edit and delete actions.
+- **UI-01**: Organizations, Contacts and Deals tables provide search, sortable headings, add, edit and delete actions. The top bar provides case-insensitive global search across organization, contact and deal names.
 - **UI-02**: Contacts can be filtered by status; Deals can be sorted by close date, value, stage and name.
 - **UI-03**: Forms have clear labels, visibly mark required fields, validate inline and provide accessible error summaries.
 - **UI-04**: Successful saves update the relevant view and return to the record table or detail context; save/delete failures give a concise error and leave data unchanged.
 - **UI-05**: Empty states explain the missing data and offer the relevant add action; loading and error states are clear and recoverable.
 - **UI-06**: Dialogs have clear titles, support keyboard dismissal and preserve accessible keyboard focus.
 - **UI-07**: Use persistent left navigation with Dashboard first; align page titles and primary actions, keep search/filters above tables, and allow horizontal overflow for the pipeline board.
-- **THEME-01**: Light mode is the default. A labeled sun/moon toggle appears at the top-right of every page header across all sections and lets the user switch modes. Remember the user's choice across reloads; do not follow the device's color-scheme setting.
+- **THEME-01**: The theme selector lives in the user menu under the user's initials. It offers Light, Dark and System. Light is the default unless the user has previously chosen a mode. System follows the device setting. Remember the user's choice across reloads.
 - **THEME-02**: Apply the selected mode consistently to every section and shared component, including charts, dialogs, messages and status states. Define colors in shared theme tokens rather than scattered component overrides.
-- **THEME-03**: Preserve the existing light-mode appearance apart from adding the theme toggle. In dark mode, use darkened versions of the existing brand hues for surfaces and accents. Text meets WCAG AA contrast: at least 4.5:1 for normal text and 3:1 for large text.
+- **THEME-03**: Preserve the established brand appearance in Light mode. In Dark mode, use darkened versions of the existing brand hues for surfaces and accents. Text meets WCAG AA contrast: at least 4.5:1 for normal text and 3:1 for large text.
 - **BRAND-01**: Use Instrument Sans for headings/body, Instrument Serif for accent text, JetBrains Mono for numbers/identifiers, and the light-mode palette of page `#F0F4F5`, white panels, Midnight `#073B4C`, Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#118AB2` and Raspberry `#EF476F`. Follow the specified color roles and keep bright small text darkened for legibility.
 - **BRAND-02**: Panels are rounded without outlines; avoid one-edge borders and overused gradients. Use concise plain business English and always show currency with amounts.
 - **BRAND-03**: Detail pages use a header, summary, linked-record sections and timeline. Empty states explain and offer an action; loading and errors are clear; overdue/late states use Raspberry and upcoming states use Cerulean or Midnight.
