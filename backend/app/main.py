@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select, update
 
-from .auth import AuthenticatedUser, require_auth
+from .auth import AuthenticatedUser, require_api_auth, require_auth
 from .database import (
     activities,
     contacts,
@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(
     title="Accountable",
     lifespan=lifespan,
-    dependencies=[Depends(require_auth)],
+    dependencies=[Depends(require_api_auth)],
 )
 app.include_router(search_router)
 
