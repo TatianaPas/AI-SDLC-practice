@@ -90,6 +90,7 @@
 - Added `npm run check` for full formatting, linting, complexity, type, secret, unit and end-to-end validation.
 - Added `npm run check:quick` for the same validation without Playwright.
 - Added `npm run format` for frontend and backend formatting.
+- Configured Prettier format/check scripts to accept existing line endings across platforms; `npm run check:quick` passes all format, lint, Ruff, type, secret-scan, and unit checks.
 - Backend and frontend unit suites enforce at least 80% coverage.
 - Added a Lefthook pre-commit pipeline that formats staged files and runs lint, types and gitleaks without tests.
 - Added Copilot workspace hooks to run `npm run check:quick` at turn stop with a one-block limit, and deny tool access to `.env`.
