@@ -95,6 +95,7 @@
 - Added Copilot workspace hooks to run `npm run check:quick` at turn stop with a one-block limit, and deny tool access to `.env`.
 - Added GitHub Actions CI on every branch push: gitleaks scans the full repository history first, then Node and uv are installed before `npm run check:quick`; Playwright end-to-end tests and their report upload are omitted from CI.
 - Added a Deploy-time harness improvement step in [docs/IMPROVE.md](./IMPROVE.md), after review fixes and before merging.
+- Isolated Playwright's signed-in test servers on dedicated ports so pre-existing local development servers cannot bypass the test-only auth environment.
 
 ## Project agents
 

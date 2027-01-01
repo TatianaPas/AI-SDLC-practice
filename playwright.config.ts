@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const apiUrl = "http://127.0.0.1:8001";
+const frontendUrl = "http://127.0.0.1:5174";
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
@@ -7,7 +10,7 @@ export default defineConfig({
     ? [["html", { outputFolder: "playwright-report", open: "never" }]]
     : "list",
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: frontendUrl,
     trace: "retain-on-failure",
     extraHTTPHeaders: { Authorization: "Bearer test-token" },
   },
@@ -19,9 +22,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "uv run uvicorn backend.app.main:app --port 8000",
-      url: "http://127.0.0.1:8000/api/health",
-      reuseExistingServer: true,
+      command: "uv run uvicorn backend.app.main:app --port 8001",
+      url: `${apiUrl}/docs`,
+      reuseExistingServer: false,
       env: {
         ACCOUNTABLE_DB: "accountable-e2e.db",
         ACCOUNTABLE_TEST_AUTH: "1",
@@ -29,9 +32,13 @@ export default defineConfig({
     },
     {
       command: "npm run dev -w frontend",
-      url: "http://127.0.0.1:5173",
-      reuseExistingServer: true,
-      env: { VITE_ACCOUNTABLE_TEST_AUTH: "1" },
+      url: frontendUrl,
+      reuseExistingServer: false,
+      env: {
+        VITE_ACCOUNTABLE_TEST_AUTH: "1",
+        VITE_PORT: "5174",
+        ACCOUNTABLE_API_URL: apiUrl,
+      },
     },
   ],
 });

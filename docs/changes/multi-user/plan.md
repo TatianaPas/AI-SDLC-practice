@@ -27,7 +27,7 @@ Frontend:
 - `frontend/src/App.test.tsx` - update existing app mocks for authenticated requests and added-by rendering.
 - `frontend/src/test.setup.ts` - add authentication and test-mode defaults for Vitest.
 - `e2e/smoke.spec.ts` - replace unauthenticated startup assumptions with the deterministic signed-in test fixture.
-- `playwright.config.ts` - configure test-only auth and database environment variables without real Supabase settings.
+- `playwright.config.ts` - run isolated E2E API/frontend servers on dedicated ports with test-only auth and database environment variables, without reusing local development servers or real Supabase settings.
 
 Configuration and deployment:
 - `pyproject.toml` and `uv.lock` - add only the backend libraries justified by Supabase JWT validation and Postgres support.

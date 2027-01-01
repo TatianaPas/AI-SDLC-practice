@@ -16,8 +16,9 @@ test("follow-ups due today use the local calendar date", async ({
   browser,
 }) => {
   const context = await browser.newContext({
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: "http://127.0.0.1:5174",
     timezoneId: "Pacific/Honolulu",
+    extraHTTPHeaders: { Authorization: "Bearer test-token" },
   });
   const page = await context.newPage();
   try {
@@ -58,8 +59,11 @@ test("follow-ups due today use the local calendar date", async ({
 test("pipeline drop position determines same-column card order", async ({
   page,
 }) => {
-  const apiUrl = "http://127.0.0.1:8000";
-  const response = await page.request.get(`${apiUrl}/api/pipeline`);
+  const apiUrl = "http://127.0.0.1:8001";
+  const testAuth = { Authorization: "Bearer test-token" };
+  const response = await page.request.get(`${apiUrl}/api/pipeline`, {
+    headers: testAuth,
+  });
   expect(response.ok()).toBe(true);
   const originalPipeline = (await response.json()) as {
     stage: string;
@@ -96,7 +100,10 @@ test("pipeline drop position determines same-column card order", async ({
       for (const [position, card] of column.cards.entries()) {
         const restoreResponse = await page.request.put(
           `${apiUrl}/api/pipeline/${card.id}`,
-          { data: { stage: column.stage, position } },
+          {
+            data: { stage: column.stage, position },
+            headers: testAuth,
+          },
         );
         expect(restoreResponse.ok()).toBe(true);
       }
