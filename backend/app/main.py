@@ -1,14 +1,19 @@
+import os
 import re
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
+from pathlib import Path
 from typing import Optional
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select, update
 
+from .auth import AuthenticatedUser, require_auth
 from .database import (
     activities,
     contacts,
@@ -17,6 +22,7 @@ from .database import (
     organizations,
     stage_history,
 )
+from .migrations import run_startup_migrations
 from .rules import (
     ACTIVITY_TYPES,
     CONTACT_STATUSES,
@@ -24,16 +30,23 @@ from .rules import (
     STAGES,
 )
 from .rules import today as fixed_today
+from .search import router as search_router
 from .seed import reset_database, seed_database
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    run_startup_migrations()
     seed_database()
     yield
 
 
-app = FastAPI(title="Accountable", lifespan=lifespan)
+app = FastAPI(
+    title="Accountable",
+    lifespan=lifespan,
+    dependencies=[Depends(require_auth)],
+)
+app.include_router(search_router)
 
 
 class OrganizationIn(BaseModel):
@@ -123,6 +136,18 @@ class ActivityIn(BaseModel):
         if value not in ACTIVITY_TYPES:
             raise ValueError("Type must be Note, Call or Email")
         return value
+
+
+def attribution_values(user: AuthenticatedUser, changing: bool = False):
+    if changing:
+        return {
+            "last_changed_by_id": user.id,
+            "last_changed_by_name": user.name,
+        }
+    return {
+        "added_by_id": user.id,
+        "added_by_name": user.name,
+    }
 
 
 def row_dict(row):
@@ -243,10 +268,20 @@ def get_organization(record_id: int):
 
 
 @app.post("/api/organizations", status_code=201)
-def create_organization(payload: OrganizationIn):
+def create_organization(
+    payload: OrganizationIn, user: AuthenticatedUser = Depends(require_auth)
+):
     engine = get_engine()
     with engine.begin() as conn:
-        result = conn.execute(organizations.insert().values(**payload.model_dump()))
+        values = payload.model_dump()
+        values.update(attribution_values(user))
+        values.update(
+            {
+                "last_changed_by_id": user.id,
+                "last_changed_by_name": user.name,
+            }
+        )
+        result = conn.execute(organizations.insert().values(**values))
         row = conn.execute(
             select(organizations).where(
                 organizations.c.id == result.inserted_primary_key[0]
@@ -257,7 +292,11 @@ def create_organization(payload: OrganizationIn):
 
 @app.put("/api/organizations/{record_id}")
 @app.patch("/api/organizations/{record_id}")
-def update_organization(record_id: int, payload: OrganizationIn):
+def update_organization(
+    record_id: int,
+    payload: OrganizationIn,
+    user: AuthenticatedUser = Depends(require_auth),
+):
     engine = get_engine()
     with engine.begin() as conn:
         if (
@@ -270,7 +309,7 @@ def update_organization(record_id: int, payload: OrganizationIn):
         conn.execute(
             update(organizations)
             .where(organizations.c.id == record_id)
-            .values(**payload.model_dump())
+            .values(**payload.model_dump(), **attribution_values(user, changing=True))
         )
         row = conn.execute(
             select(organizations).where(organizations.c.id == record_id)
@@ -502,12 +541,17 @@ def timeline_for_contact(conn, contact_id):
 
 
 @app.post("/api/contacts", status_code=201)
-def create_contact(payload: ContactIn):
+def create_contact(payload: ContactIn, user: AuthenticatedUser = Depends(require_auth)):
     if payload.organization_id is not None:
         validate_relationship(payload.organization_id, None)
     engine = get_engine()
     with engine.begin() as conn:
-        result = conn.execute(contacts.insert().values(**payload.model_dump()))
+        values = payload.model_dump()
+        values.update(attribution_values(user))
+        values.update(
+            {"last_changed_by_id": user.id, "last_changed_by_name": user.name}
+        )
+        result = conn.execute(contacts.insert().values(**values))
         row = conn.execute(
             select(contacts).where(contacts.c.id == result.inserted_primary_key[0])
         ).first()
@@ -516,7 +560,9 @@ def create_contact(payload: ContactIn):
 
 @app.put("/api/contacts/{record_id}")
 @app.patch("/api/contacts/{record_id}")
-def update_contact(record_id: int, payload: ContactIn):
+def update_contact(
+    record_id: int, payload: ContactIn, user: AuthenticatedUser = Depends(require_auth)
+):
     if payload.organization_id is not None:
         validate_relationship(payload.organization_id, None)
     engine = get_engine()
@@ -545,7 +591,7 @@ def update_contact(record_id: int, payload: ContactIn):
         conn.execute(
             update(contacts)
             .where(contacts.c.id == record_id)
-            .values(**payload.model_dump())
+            .values(**payload.model_dump(), **attribution_values(user, changing=True))
         )
         row = conn.execute(select(contacts).where(contacts.c.id == record_id)).first()
     return serialize_row(row)
@@ -701,7 +747,7 @@ def timeline_for_deal(conn, deal_id):
 
 
 @app.post("/api/deals", status_code=201)
-def create_deal(payload: DealIn):
+def create_deal(payload: DealIn, user: AuthenticatedUser = Depends(require_auth)):
     validate_relationship(payload.organization_id, payload.contact_id)
     engine = get_engine()
     with engine.begin() as conn:
@@ -711,6 +757,10 @@ def create_deal(payload: DealIn):
         position = payload.position if payload.position is not None else len(stage_rows)
         values = payload.model_dump()
         values.pop("position", None)
+        values.update(attribution_values(user))
+        values.update(
+            {"last_changed_by_id": user.id, "last_changed_by_name": user.name}
+        )
         result = conn.execute(deals.insert().values(**values, position=position))
         deal_id = result.inserted_primary_key[0]
         normalize_stage_positions(conn, payload.stage)
@@ -720,7 +770,9 @@ def create_deal(payload: DealIn):
 
 @app.put("/api/deals/{record_id}")
 @app.patch("/api/deals/{record_id}")
-def update_deal(record_id: int, payload: DealIn):
+def update_deal(
+    record_id: int, payload: DealIn, user: AuthenticatedUser = Depends(require_auth)
+):
     validate_relationship(payload.organization_id, payload.contact_id)
     engine = get_engine()
     with engine.begin() as conn:
@@ -741,7 +793,11 @@ def update_deal(record_id: int, payload: DealIn):
                     changed_at=datetime.now(timezone.utc),
                 )
             )
-        conn.execute(update(deals).where(deals.c.id == record_id).values(**values))
+        conn.execute(
+            update(deals)
+            .where(deals.c.id == record_id)
+            .values(**values, **attribution_values(user, changing=True))
+        )
         if stage_changed:
             normalize_stage_positions(conn, old.stage)
         normalize_stage_positions(conn, payload.stage)
@@ -790,13 +846,19 @@ def list_activities(contact_id: int | None = None, deal_id: int | None = None):
 
 
 @app.post("/api/activities", status_code=201)
-def create_activity(payload: ActivityIn):
+def create_activity(
+    payload: ActivityIn, user: AuthenticatedUser = Depends(require_auth)
+):
     engine = get_engine()
     with engine.begin() as conn:
         validate_activity_relationship(conn, payload.contact_id, payload.deal_id)
         values = payload.model_dump()
         values["happened_at"] = (
             values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
+        )
+        values.update(attribution_values(user))
+        values.update(
+            {"last_changed_by_id": user.id, "last_changed_by_name": user.name}
         )
         result = conn.execute(activities.insert().values(**values))
         row = conn.execute(
@@ -812,7 +874,9 @@ def create_activity(payload: ActivityIn):
 
 @app.put("/api/activities/{record_id}")
 @app.patch("/api/activities/{record_id}")
-def update_activity(record_id: int, payload: ActivityIn):
+def update_activity(
+    record_id: int, payload: ActivityIn, user: AuthenticatedUser = Depends(require_auth)
+):
     engine = get_engine()
     with engine.begin() as conn:
         if (
@@ -828,7 +892,9 @@ def update_activity(record_id: int, payload: ActivityIn):
             values["happened_at"].astimezone(timezone.utc).replace(tzinfo=None)
         )
         conn.execute(
-            update(activities).where(activities.c.id == record_id).values(**values)
+            update(activities)
+            .where(activities.c.id == record_id)
+            .values(**values, **attribution_values(user, changing=True))
         )
         row = conn.execute(
             select(activities).where(activities.c.id == record_id)
@@ -911,7 +977,11 @@ def get_pipeline():
 
 @app.put("/api/pipeline/{record_id}")
 @app.patch("/api/pipeline/{record_id}")
-def move_pipeline_card(record_id: int, payload: PipelineMove):
+def move_pipeline_card(
+    record_id: int,
+    payload: PipelineMove,
+    user: AuthenticatedUser = Depends(require_auth),
+):
     if payload.stage not in STAGES:
         raise HTTPException(422, "Invalid pipeline stage")
     engine = get_engine()
@@ -929,6 +999,7 @@ def move_pipeline_card(record_id: int, payload: PipelineMove):
                     stage=payload.stage,
                     probability=DEFAULT_PROBABILITIES[payload.stage],
                     position=payload.position,
+                    **attribution_values(user, changing=True),
                 )
             )
             conn.execute(
@@ -943,7 +1014,10 @@ def move_pipeline_card(record_id: int, payload: PipelineMove):
             conn.execute(
                 update(deals)
                 .where(deals.c.id == record_id)
-                .values(position=payload.position)
+                .values(
+                    position=payload.position,
+                    **attribution_values(user, changing=True),
+                )
             )
         normalize_stage_positions(conn, old_stage)
         normalize_stage_positions(conn, payload.stage)
@@ -975,12 +1049,15 @@ class ReorderPayload(BaseModel):
 
 
 @app.post("/api/pipeline/reorder")
-def reorder_pipeline(payload: ReorderPayload):
+def reorder_pipeline(
+    payload: ReorderPayload,
+    user: AuthenticatedUser = Depends(require_auth),
+):
     record_id = payload.deal_id if payload.deal_id is not None else payload.id
     if record_id is None:
         raise HTTPException(422, "deal_id is required")
     move = PipelineMove(stage=payload.stage, position=payload.position)
-    return move_pipeline_card(record_id, move)
+    return move_pipeline_card(record_id, move, user)
 
 
 def month_bucket(today: date, months_back: int):
@@ -1088,6 +1165,25 @@ def get_dashboard():
 
 
 @app.post("/api/reset")
-def reset():
+def reset(user: AuthenticatedUser = Depends(require_auth)):
+    if os.getenv("DATABASE_URL"):
+        raise HTTPException(403, "Reset is available only for local databases")
     reset_database()
     return {"reset": True}
+
+
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=str(FRONTEND_DIST / "assets")),
+        name="assets",
+    )
+
+    @app.get("/{full_path:path}")
+    def serve_frontend(full_path: str):
+        del full_path
+        index = FRONTEND_DIST / "index.html"
+        if index.is_file():
+            return FileResponse(index)
+        raise HTTPException(404, "Frontend build not found")

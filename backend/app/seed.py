@@ -29,6 +29,12 @@ def seed_database():
             return False
 
         org_ids = []
+        attribution = {
+            "added_by_id": "seed-user",
+            "added_by_name": "Sample User",
+            "last_changed_by_id": "seed-user",
+            "last_changed_by_name": "Sample User",
+        }
         orgs = [
             (
                 "Apex Labs",
@@ -76,7 +82,11 @@ def seed_database():
         for row in orgs:
             result = conn.execute(
                 organizations.insert().values(
-                    name=row[0], website=row[1], industry=row[2], notes=row[3]
+                    name=row[0],
+                    website=row[1],
+                    industry=row[2],
+                    notes=row[3],
+                    **attribution,
                 )
             )
             org_ids.append(result.inserted_primary_key[0])
@@ -173,6 +183,7 @@ def seed_database():
                     job_title=row[3],
                     organization_id=row[4],
                     status=row[5],
+                    **attribution,
                 )
             )
             contact_ids.append(result.inserted_primary_key[0])
@@ -407,6 +418,7 @@ def seed_database():
                     expected_close_date=expected,
                     actual_close_date=actual if stage == "Won" else None,
                     position=position,
+                    **attribution,
                 )
             )
 
@@ -485,6 +497,7 @@ def seed_database():
                     happened_at=happened,
                     follow_up_date=follow_up,
                     done=done,
+                    **attribution,
                 )
             )
     return True

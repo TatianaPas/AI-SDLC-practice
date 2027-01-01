@@ -230,29 +230,20 @@ describe("theme", () => {
     await waitFor(() =>
       expect(document.documentElement).toHaveAttribute("data-theme", "light"),
     );
-    expect(
-      screen.getByRole("button", { name: "Switch to dark mode" }),
-    ).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: "Switch to dark mode" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Open user menu" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     await waitFor(() =>
       expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
     );
     expect(window.localStorage.getItem("accountable-theme")).toBe("dark");
 
-    await user.click(
-      screen.getByRole("button", { name: "Switch to light mode" }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Light" }));
     await waitFor(() =>
       expect(document.documentElement).toHaveAttribute("data-theme", "light"),
     );
     expect(window.localStorage.getItem("accountable-theme")).toBe("light");
 
-    await user.click(
-      screen.getByRole("button", { name: "Switch to dark mode" }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     await waitFor(() =>
       expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
     );
@@ -268,9 +259,6 @@ describe("theme", () => {
     await waitFor(() =>
       expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
     );
-    expect(
-      screen.getByRole("button", { name: "Switch to light mode" }),
-    ).toBeInTheDocument();
   });
 
   it.each([
@@ -288,7 +276,7 @@ describe("theme", () => {
       await screen.findByRole("heading", { name: heading }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Switch to dark mode" }),
+      screen.getByRole("button", { name: "Open user menu" }),
     ).toBeInTheDocument();
   });
 
@@ -306,7 +294,7 @@ describe("theme", () => {
       await screen.findByRole("heading", { name: heading }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Switch to dark mode" }),
+      screen.getByRole("button", { name: "Open user menu" }),
     ).toBeInTheDocument();
   });
 });

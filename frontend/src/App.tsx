@@ -14,8 +14,6 @@ import {
   LayoutDashboard,
   Pencil,
   Plus,
-  Moon,
-  Sun,
   Trash2,
   UserRound,
   X,
@@ -41,6 +39,10 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "./api";
+import { SignInScreen, useAuth } from "./auth";
+import GlobalSearch from "./GlobalSearch";
+import UserMenu from "./UserMenu";
+import { useTheme } from "./theme";
 import { localCalendarDate, pipelineDropPosition } from "./utils";
 import type {
   Activity,
@@ -63,47 +65,6 @@ const STAGES = [
   "Won",
   "Lost",
 ] as const;
-
-type ThemeMode = "light" | "dark";
-
-const THEME_STORAGE_KEY = "accountable-theme";
-
-function initialTheme(): ThemeMode {
-  try {
-    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark"
-      ? "dark"
-      : "light";
-  } catch {
-    return "light";
-  }
-}
-
-function ThemeToggle({
-  theme,
-  onToggle,
-}: {
-  theme: ThemeMode;
-  onToggle: () => void;
-}) {
-  const darkMode = theme === "dark";
-  return (
-    <button
-      className="theme-toggle"
-      type="button"
-      onClick={onToggle}
-      aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-      title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-    >
-      {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-      <span>{darkMode ? "Light" : "Dark"}</span>
-    </button>
-  );
-}
-
-type ThemeProps = {
-  theme: ThemeMode;
-  onToggle: () => void;
-};
 
 function money(value: number) {
   return `USD ${Math.round(value).toLocaleString("en-US")}`;
@@ -286,21 +247,8 @@ function ConfirmDelete({
   );
 }
 
-function App() {
-  const [theme, setTheme] = useState<ThemeMode>(initialTheme);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Theme state still applies when browser storage is unavailable.
-    }
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => (current === "light" ? "dark" : "light"));
-  }, []);
+function AuthenticatedApp() {
+  useTheme();
 
   return (
     <div className="shell">
@@ -333,48 +281,26 @@ function App() {
         </nav>
       </aside>
       <main className="workspace">
+        <div className="top-bar">
+          <GlobalSearch />
+          <UserMenu />
+        </div>
         <Routes>
-          <Route
-            path="/"
-            element={<Dashboard theme={theme} onToggle={toggleTheme} />}
-          />
-          <Route
-            path="/organizations"
-            element={<OrganizationsPage theme={theme} onToggle={toggleTheme} />}
-          />
-          <Route
-            path="/organizations/:id"
-            element={
-              <OrganizationDetail theme={theme} onToggle={toggleTheme} />
-            }
-          />
-          <Route
-            path="/contacts"
-            element={<ContactsPage theme={theme} onToggle={toggleTheme} />}
-          />
-          <Route
-            path="/contacts/:id"
-            element={<ContactDetail theme={theme} onToggle={toggleTheme} />}
-          />
-          <Route
-            path="/deals"
-            element={<DealsPage theme={theme} onToggle={toggleTheme} />}
-          />
-          <Route
-            path="/deals/:id"
-            element={<DealDetail theme={theme} onToggle={toggleTheme} />}
-          />
-          <Route
-            path="/pipeline"
-            element={<PipelinePage theme={theme} onToggle={toggleTheme} />}
-          />
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/organizations" element={<OrganizationsPage />} />
+          <Route path="/organizations/:id" element={<OrganizationDetail />} />
+          <Route path="/contacts" element={<ContactsPage />} />
+          <Route path="/contacts/:id" element={<ContactDetail />} />
+          <Route path="/deals" element={<DealsPage />} />
+          <Route path="/deals/:id" element={<DealDetail />} />
+          <Route path="/pipeline" element={<PipelinePage />} />
         </Routes>
       </main>
     </div>
   );
 }
 
-function Dashboard({ theme, onToggle }: ThemeProps) {
+function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -436,7 +362,6 @@ function Dashboard({ theme, onToggle }: ThemeProps) {
           </p>
         </div>
         <div className="header-actions">
-          <ThemeToggle theme={theme} onToggle={onToggle} />
           <button
             className="primary-button"
             onClick={() => navigate("/pipeline")}
@@ -659,7 +584,7 @@ function TableToolbar({
   );
 }
 
-function OrganizationsPage({ theme, onToggle }: ThemeProps) {
+function OrganizationsPage() {
   const [rows, setRows] = useState<Organization[]>([]);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -717,7 +642,6 @@ function OrganizationsPage({ theme, onToggle }: ThemeProps) {
           <p className="period">Companies in your pipeline</p>
         </div>
         <div className="header-actions">
-          <ThemeToggle theme={theme} onToggle={onToggle} />
           <button
             className="primary-button"
             onClick={() => {
@@ -920,7 +844,7 @@ function OrganizationForm({
   );
 }
 
-function ContactsPage({ theme, onToggle }: ThemeProps) {
+function ContactsPage() {
   const [rows, setRows] = useState<Contact[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -976,7 +900,6 @@ function ContactsPage({ theme, onToggle }: ThemeProps) {
           <p className="period">People and customer status</p>
         </div>
         <div className="header-actions">
-          <ThemeToggle theme={theme} onToggle={onToggle} />
           <button
             className="primary-button"
             onClick={() => {
@@ -1246,7 +1169,7 @@ function ContactForm({
   );
 }
 
-function DealsPage({ theme, onToggle }: ThemeProps) {
+function DealsPage() {
   const [rows, setRows] = useState<Deal[]>([]);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("name");
@@ -1292,7 +1215,6 @@ function DealsPage({ theme, onToggle }: ThemeProps) {
           <p className="period">Sales opportunities</p>
         </div>
         <div className="header-actions">
-          <ThemeToggle theme={theme} onToggle={onToggle} />
           <button
             className="primary-button"
             onClick={() => {
@@ -1802,7 +1724,7 @@ function ActivityForm({
   );
 }
 
-function OrganizationDetail({ theme, onToggle }: ThemeProps) {
+function OrganizationDetail() {
   const { id } = useParams();
   const [data, setData] = useState<Organization | null>(null);
   const [error, setError] = useState("");
@@ -1825,7 +1747,6 @@ function OrganizationDetail({ theme, onToggle }: ThemeProps) {
           <span className="detail-kind">Organization</span>
           <h1>{data.name}</h1>
         </div>
-        <ThemeToggle theme={theme} onToggle={onToggle} />
       </header>
       <section className="summary-card">
         <div>
@@ -1844,6 +1765,12 @@ function OrganizationDetail({ theme, onToggle }: ThemeProps) {
           <span>Deals</span>
           <strong>{data.deals?.length || 0}</strong>
         </div>
+        {data.added_by_name && (
+          <div>
+            <span>Added by</span>
+            <strong>{data.added_by_name}</strong>
+          </div>
+        )}
       </section>
       {data.notes && (
         <section className="panel detail-panel">
@@ -1891,7 +1818,7 @@ function OrganizationDetail({ theme, onToggle }: ThemeProps) {
   );
 }
 
-function ContactDetail({ theme, onToggle }: ThemeProps) {
+function ContactDetail() {
   const { id } = useParams();
   const [data, setData] = useState<ContactDetail | null>(null);
   const [error, setError] = useState("");
@@ -1930,7 +1857,6 @@ function ContactDetail({ theme, onToggle }: ThemeProps) {
           <h1>{data.name}</h1>
         </div>
         <div className="header-actions">
-          <ThemeToggle theme={theme} onToggle={onToggle} />
           <button
             className="primary-button"
             onClick={() => {
@@ -1960,6 +1886,12 @@ function ContactDetail({ theme, onToggle }: ThemeProps) {
           <span>Phone</span>
           <strong>{data.phone || "-"}</strong>
         </div>
+        {data.added_by_name && (
+          <div>
+            <span>Added by</span>
+            <strong>{data.added_by_name}</strong>
+          </div>
+        )}
       </section>
       <section className="detail-grid">
         <article className="panel detail-panel">
@@ -1992,6 +1924,12 @@ function ContactDetail({ theme, onToggle }: ThemeProps) {
                     {item.kind === "stage" ? "Stage change" : item.type}
                   </strong>
                   <p>{item.kind === "stage" ? item.text : item.description}</p>
+                  {item.kind === "activity" && item.added_by_name && (
+                    <small>Added by {item.added_by_name}</small>
+                  )}
+                  {item.kind === "activity" && item.added_by_name && (
+                    <small>Added by {item.added_by_name}</small>
+                  )}
                   {item.follow_up_date && (
                     <span className={item.done ? "done-label" : "follow-label"}>
                       {item.done ? "Done" : "Follow-up"} ·{" "}
@@ -2056,7 +1994,7 @@ function ContactDetail({ theme, onToggle }: ThemeProps) {
   );
 }
 
-function DealDetail({ theme, onToggle }: ThemeProps) {
+function DealDetail() {
   const { id } = useParams();
   const [data, setData] = useState<DealDetail | null>(null);
   const [error, setError] = useState("");
@@ -2096,7 +2034,6 @@ function DealDetail({ theme, onToggle }: ThemeProps) {
           {data.late && <span className="late-label">Late</span>}
         </div>
         <div className="header-actions">
-          <ThemeToggle theme={theme} onToggle={onToggle} />
           <button
             className="primary-button"
             onClick={() => {
@@ -2126,6 +2063,12 @@ function DealDetail({ theme, onToggle }: ThemeProps) {
           <span>Close date</span>
           <strong>{localDate(data.expected_close_date)}</strong>
         </div>
+        {data.added_by_name && (
+          <div>
+            <span>Added by</span>
+            <strong>{data.added_by_name}</strong>
+          </div>
+        )}
       </section>
       <section className="detail-grid">
         <article className="panel detail-panel">
@@ -2302,7 +2245,7 @@ function PipelineColumn({
   );
 }
 
-function PipelinePage({ theme, onToggle }: ThemeProps) {
+function PipelinePage() {
   const [columns, setColumns] = useState<PipelineColumn[]>([]);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -2369,7 +2312,6 @@ function PipelinePage({ theme, onToggle }: ThemeProps) {
           <p className="period">Move and prioritize opportunities</p>
         </div>
         <div className="header-actions">
-          <ThemeToggle theme={theme} onToggle={onToggle} />
           <button
             className="primary-button"
             onClick={() => {
@@ -2421,6 +2363,13 @@ function PipelinePage({ theme, onToggle }: ThemeProps) {
       )}
     </>
   );
+}
+
+function App() {
+  const { session, loading } = useAuth();
+  if (loading) return <main className="sign-in-screen" />;
+  if (!session) return <SignInScreen />;
+  return <AuthenticatedApp />;
 }
 
 export default App;

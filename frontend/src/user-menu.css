@@ -1,0 +1,64 @@
+.user-menu {
+  position: relative;
+}
+
+.initials-button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--green);
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.user-menu-panel {
+  position: absolute;
+  z-index: 40;
+  top: 48px;
+  right: 0;
+  width: 210px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(7, 59, 76, 0.14);
+}
+
+.user-menu-name {
+  margin: 4px 8px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.theme-options {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.theme-options button,
+.sign-out-button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.theme-options button.selected {
+  background: var(--active);
+  font-weight: 700;
+}
+
+.sign-out-button {
+  width: 100%;
+  color: var(--danger);
+}

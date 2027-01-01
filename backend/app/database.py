@@ -28,6 +28,10 @@ organizations = Table(
     Column("website", String(500)),
     Column("industry", String(80)),
     Column("notes", Text),
+    Column("added_by_id", String(255)),
+    Column("added_by_name", String(255)),
+    Column("last_changed_by_id", String(255)),
+    Column("last_changed_by_name", String(255)),
 )
 
 contacts = Table(
@@ -40,6 +44,10 @@ contacts = Table(
     Column("job_title", String(120)),
     Column("organization_id", Integer),
     Column("status", String(20), nullable=False),
+    Column("added_by_id", String(255)),
+    Column("added_by_name", String(255)),
+    Column("last_changed_by_id", String(255)),
+    Column("last_changed_by_name", String(255)),
 )
 
 deals = Table(
@@ -55,6 +63,10 @@ deals = Table(
     Column("expected_close_date", Date, nullable=False),
     Column("actual_close_date", Date),
     Column("position", Integer, nullable=False, default=0),
+    Column("added_by_id", String(255)),
+    Column("added_by_name", String(255)),
+    Column("last_changed_by_id", String(255)),
+    Column("last_changed_by_name", String(255)),
 )
 
 activities = Table(
@@ -68,6 +80,10 @@ activities = Table(
     Column("happened_at", DateTime(timezone=True), nullable=False),
     Column("follow_up_date", Date),
     Column("done", Boolean, nullable=False, default=False),
+    Column("added_by_id", String(255)),
+    Column("added_by_name", String(255)),
+    Column("last_changed_by_id", String(255)),
+    Column("last_changed_by_name", String(255)),
 )
 
 stage_history = Table(
@@ -84,25 +100,38 @@ engine = None
 
 
 def database_path() -> Path:
-    configured = os.getenv("ACCOUNTABLE_DB") or os.getenv("DATABASE_PATH")
+    configured = (
+        os.getenv("DATABASE_URL")
+        or os.getenv("ACCOUNTABLE_DB")
+        or os.getenv("DATABASE_PATH")
+    )
     return Path(configured) if configured else DEFAULT_DB
 
 
 def get_engine():
     global engine
     if engine is None:
-        path = database_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        engine = create_engine(
-            f"sqlite:///{path}",
-            connect_args={"check_same_thread": False},
-        )
+        configured_url = os.getenv("DATABASE_URL")
+        if configured_url:
+            url = configured_url
+            if url.startswith("postgres://"):
+                url = url.replace("postgres://", "postgresql+psycopg://", 1)
+            elif url.startswith("postgresql://") and "+psycopg" not in url:
+                url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+            engine = create_engine(url)
+        else:
+            path = database_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            engine = create_engine(
+                f"sqlite:///{path}",
+                connect_args={"check_same_thread": False},
+            )
 
-        @event.listens_for(engine, "connect")
-        def enable_foreign_keys(dbapi_connection, _):
-            cursor = dbapi_connection.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
+            @event.listens_for(engine, "connect")
+            def enable_foreign_keys(dbapi_connection, _):
+                cursor = dbapi_connection.cursor()
+                cursor.execute("PRAGMA foreign_keys=ON")
+                cursor.close()
 
         metadata.create_all(engine)
     return engine

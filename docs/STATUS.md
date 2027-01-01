@@ -103,6 +103,15 @@
 - Added agent-scoped pre-tool hooks: the reviewer can run only allowlisted read-only Git commands, and the UI checker can save screenshots only as PNG files under `.playwright-mcp/`. Browser interactions still follow the UI agent's non-mutating instructions.
 - Both agents are configured to run with Claude Sonnet 4.5. Neither agent is authorized to change application code.
 
+## Multi-user foundation
+
+- Added Supabase email/password sign-in and test-only deterministic authentication.
+- Added Postgres/DATABASE_URL support, SQLite test isolation and startup migrations.
+- Added server-derived added-by and last-changed-by attribution for records and activities.
+- Added combined organization/contact/deal global search.
+- Added initials user menu with remembered Light, Dark and System themes and sign-out.
+- Added Render startup/static-serving configuration and deployment environment documentation.
+
 ## Run and reset
 
 - Install: `npm install`, `uv sync --group dev`

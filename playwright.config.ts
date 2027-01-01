@@ -9,6 +9,7 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:5173",
     trace: "retain-on-failure",
+    extraHTTPHeaders: { Authorization: "Bearer test-token" },
   },
   projects: [
     {
@@ -21,12 +22,16 @@ export default defineConfig({
       command: "uv run uvicorn backend.app.main:app --port 8000",
       url: "http://127.0.0.1:8000/api/health",
       reuseExistingServer: true,
-      env: { ACCOUNTABLE_DB: "accountable-e2e.db" },
+      env: {
+        ACCOUNTABLE_DB: "accountable-e2e.db",
+        ACCOUNTABLE_TEST_AUTH: "1",
+      },
     },
     {
       command: "npm run dev -w frontend",
       url: "http://127.0.0.1:5173",
       reuseExistingServer: true,
+      env: { VITE_ACCOUNTABLE_TEST_AUTH: "1" },
     },
   ],
 });
