@@ -8,12 +8,17 @@ import "@fontsource/instrument-serif/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "./styles.css";
+import "./global-search.css";
+import "./user-menu.css";
 import App from "./App";
+import { AuthProvider } from "./auth";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );

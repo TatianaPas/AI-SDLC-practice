@@ -6,6 +6,8 @@ export type Organization = {
   notes?: string;
   contacts?: Contact[];
   deals?: Deal[];
+  added_by_id?: string;
+  added_by_name?: string;
 };
 
 export type Contact = {
@@ -18,6 +20,7 @@ export type Contact = {
   organization_name?: string;
   organization?: Organization;
   status: "Lead" | "Qualified" | "Customer";
+  added_by_name?: string;
 };
 
 export type Deal = {
@@ -33,6 +36,7 @@ export type Deal = {
   actual_close_date?: string;
   position: number;
   late?: boolean;
+  added_by_name?: string;
 };
 
 export type Activity = {
@@ -45,6 +49,13 @@ export type Activity = {
   follow_up_date?: string;
   done: boolean;
   kind?: "activity";
+  added_by_name?: string;
+};
+
+export type SearchResult = {
+  type: "organization" | "contact" | "deal";
+  id: number;
+  name: string;
 };
 
 export type DeletePreview = {

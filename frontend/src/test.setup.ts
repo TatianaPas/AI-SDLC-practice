@@ -41,3 +41,17 @@ class ResizeObserverMock {
 
 globalThis.ResizeObserver =
   ResizeObserverMock as unknown as typeof ResizeObserver;
+
+Object.defineProperty(window, "matchMedia", {
+  configurable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }),
+});

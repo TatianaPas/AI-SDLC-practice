@@ -1,12 +1,14 @@
 - Brand guidelines are available as the `brand` project skill for UI work.
-- Documentation is organized so `docs/spec.md` describes the product baseline and each change has its intent and plan under `docs/changes/<branch name>/`.
+- Updated the product specification baseline for the multi-user change: Supabase Auth and Postgres, signed-in team access, record/activity attribution, global search, the initials menu and Render deployment.
+- Split the product specification into a short [docs/spec.md](./spec.md) summary and indexed area files under [docs/specs/](./specs/).
+- Documentation is organized so `docs/spec.md` summarizes and indexes the product baseline, while `docs/specs/` holds the detailed area specifications and each change has its intent and plan under `docs/changes/<branch name>/`.
 - The MVP intent was recorded as `docs/changes/mvp/intent.md`, with clarified scope, primary user, future multi-device direction, browser/performance targets, sample-data scale, and success journey.
-- The MVP specification is complete in `docs/spec.md`, including requirements, data models, interactions, dashboard rules, visual design and acceptance tests.
+- The MVP specification is complete across `docs/spec.md` and `docs/specs/`, including requirements, data models, interactions, dashboard rules, visual design and acceptance tests.
 - Updated `docs/spec.md` with the dark-mode product baseline, including theme behavior, WCAG AA text contrast, shared color tokens and acceptance evidence; implementation remains to be completed.
 - Dark mode implementation completed with shared light/dark theme tokens, persisted mode selection and a sun/moon toggle on Dashboard, record tables, detail pages and Pipeline.
 - Resolved MVP concerns: full offline operation, cascade deletion for linked records, local-timezone date handling, and required close dates for every deal.
 - Three dashboard mockups are available in `docs/mockups/`: the command-deck, sales-ledger and pipeline-focus concepts, each with a PNG screenshot beside its HTML. Their navigation buttons switch to organizations, contacts, deals and pipeline views, and their Add Deal actions open a deal form.
-- Mockup 2, Sales Ledger, is the selected dashboard design and is recorded in `docs/spec.md`.
+- Mockup 2, Sales Ledger, is the selected dashboard design and is recorded in `docs/spec.md` and `docs/specs/dashboard.md`.
 - A streamlined four-section implementation plan is recorded in `docs/changes/mvp/plan.md`, with essential phases, focused tests and a concise traceability matrix.
 - The MVP specification's 54 requirement IDs are all mapped to implementation phases and proof in `docs/changes/mvp/plan.md`.
 
@@ -93,13 +95,23 @@
 - Added Copilot workspace hooks to run `npm run check:quick` at turn stop with a one-block limit, and deny tool access to `.env`.
 - Added GitHub Actions CI on every branch push: gitleaks scans the full repository history first, then Node and uv are installed before `npm run check:quick`; Playwright end-to-end tests and their report upload are omitted from CI.
 - Added a Deploy-time harness improvement step in [docs/IMPROVE.md](./IMPROVE.md), after review fixes and before merging.
+- Isolated Playwright's signed-in test servers on dedicated ports so pre-existing local development servers cannot bypass the test-only auth environment.
 
 ## Project agents
 
 - Added the read-only branch reviewer agent, which follows `docs/REVIEW.md` and reports Important findings and up to five nits.
-- Added the Playwright MCP UI checker agent, which checks every main page and a detail page for each record type in light and dark modes against `docs/spec.md` and the brand skill. Its screenshots are saved only in the git-ignored `.playwright-mcp/` directory.
+- Added the Playwright MCP UI checker agent, which checks every main page and a detail page for each record type in light and dark modes against `docs/spec.md`, the touched `docs/specs/` area files and the brand skill. Its screenshots are saved only in the git-ignored `.playwright-mcp/` directory.
 - Added agent-scoped pre-tool hooks: the reviewer can run only allowlisted read-only Git commands, and the UI checker can save screenshots only as PNG files under `.playwright-mcp/`. Browser interactions still follow the UI agent's non-mutating instructions.
 - Both agents are configured to run with Claude Sonnet 4.5. Neither agent is authorized to change application code.
+
+## Multi-user foundation
+
+- Added Supabase email/password sign-in and test-only deterministic authentication.
+- Added Postgres/DATABASE_URL support, SQLite test isolation and startup migrations.
+- Added server-derived added-by and last-changed-by attribution for records and activities.
+- Added combined organization/contact/deal global search.
+- Added initials user menu with remembered Light, Dark and System themes and sign-out.
+- Added Render startup/static-serving configuration and deployment environment documentation.
 
 ## Run and reset
 
