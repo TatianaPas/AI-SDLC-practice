@@ -5,6 +5,7 @@ from backend.app.main import app
 
 def test_missing_and_invalid_auth_are_refused(client):
     anonymous = TestClient(app)
+    assert anonymous.get("/").status_code != 401
     assert anonymous.get("/api/health").status_code == 401
     assert anonymous.get("/api/organizations").status_code == 401
     invalid = TestClient(

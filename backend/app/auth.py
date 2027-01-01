@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass
 
 import jwt
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Request
 from jwt import PyJWKClient
 
 
@@ -14,6 +14,13 @@ class AuthenticatedUser:
 
 def test_auth_enabled() -> bool:
     return os.getenv("ACCOUNTABLE_TEST_AUTH") == "1"
+
+
+def require_api_auth(
+    request: Request, authorization: str | None = Header(default=None)
+) -> None:
+    if request.url.path == "/api" or request.url.path.startswith("/api/"):
+        require_auth(authorization)
 
 
 def require_auth(authorization: str | None = Header(default=None)) -> AuthenticatedUser:
